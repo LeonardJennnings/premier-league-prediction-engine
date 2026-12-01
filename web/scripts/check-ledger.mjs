@@ -39,40 +39,61 @@ const scorecard = JSON.parse(
   fs.readFileSync(path.join(root, "src/data/ledger-scorecard.json"), "utf8"),
 );
 
-const now = Date.parse("2026-11-25T12:00:00Z");
+const now = Date.parse("2026-12-01T18:02:16Z");
 const days = visibleUpcoming(upcoming, now);
 const upcomingMatches = days.flatMap((day) => day.matches);
-assert(days.some((day) => day.matchday === 12), "matchday 12 is one group");
+assert(days.some((day) => day.matchday === 13), "matchday 13 is one group");
 assert(
-  days.find((day) => day.matchday === 12).matches.length === 10,
-  "matchday 12 keeps its Monday match with the round",
+  days.find((day) => day.matchday === 13).matches.length === 10,
+  "matchday 13 lists ten matches",
 );
+assert(days.some((day) => day.matchday === 14), "matchday 14 is one group");
+assert(
+  days.find((day) => day.matchday === 14).matches.length === 10,
+  "matchday 14 lists ten matches",
+);
+assert(!days.some((day) => day.matchday === 12), "matchday 12 has left the upcoming file");
 assert(upcomingMatches.every((match) => Date.parse(match.kickoff_utc) > now), "no past kickoff is upcoming");
 assert(
   upcomingMatches.every((match) => match.model_version !== "sample-local"),
   "upcoming ledger rows are not sample",
 );
-const forest = upcomingMatches.find((match) => match.match_id === 560658);
-assert(forest.home_team === "Nott'm Forest" && forest.away_team === "Chelsea", "Forest v Chelsea is listed");
-const forestGrade = gradeMatch(forest);
-assert(forestGrade.scoreText === "1-1", "Forest predicted score is 1-1");
-assert(forestGrade.disagree, "Forest favourite score and favourite result disagree");
-assert(forestGrade.expectedGoals != null, "Forest expected goals are shown");
+assert(!upcomingMatches.some((match) => match.match_id === 560658), "Forest v Chelsea is no longer upcoming");
+const hull = upcomingMatches.find((match) => match.match_id === 560664);
+assert(hull.home_team === "Hull" && hull.away_team === "Nott'm Forest", "Hull v Nott'm Forest is in the next window");
+const coventry = upcomingMatches.find((match) => match.match_id === 560668);
+assert(
+  coventry.home_team === "Coventry" && coventry.away_team === "Ipswich",
+  "Coventry v Ipswich is still to kick off",
+);
 
 const settledMatches = settled.matchdays.flatMap((day) => day.matches);
-assert(settledMatches.length === 10, "every settled matchday 11 row is listed");
+const matchday11 = settledMatches.filter((match) => match.matchday === 11);
+const matchday12 = settledMatches.filter((match) => match.matchday === 12);
+assert(settledMatches.length === 20, "matchdays 11 and 12 are both settled");
 assert(
-  settledMatches.every((match) => gradeMatch(match).exact === "not stored"),
+  matchday11.length === 10 && matchday11.every((match) => gradeMatch(match).exact === "not stored"),
   "matchday 11 exact score is not stored, not a fake miss",
 );
-assert(settledMatches.every((match) => gradeMatch(match).actualText != null), "each settled row has an actual score");
-assert(resultHitSummary(settledMatches).match_count === 10, "result hits use all 10 settled matches");
-assert(overUnderSummary(settledMatches).match_count === 10, "over/under uses all 10 settled matches");
-assert(bothTeamsSummary(settledMatches).match_count === 10, "both-teams-to-score uses all 10 settled matches");
-const gap = runningBookGap(settledMatches);
-assert(gap.length === 1 && gap[0].match_count === 10, "the running gap keeps every settled match");
 assert(
-  Math.abs(gap[0].gap - scorecard.book_comparison.gap_model_minus_closing) < 1e-9,
+  matchday12.length === 10 &&
+    matchday12.every((match) => gradeMatch(match).exact === "hit" || gradeMatch(match).exact === "miss"),
+  "matchday 12 exact score uses the stored table",
+);
+assert(settledMatches.every((match) => gradeMatch(match).actualText != null), "each settled row has an actual score");
+const forest = settledMatches.find((match) => match.match_id === 560658);
+assert(forest.home_team === "Nott'm Forest" && forest.away_team === "Chelsea", "Forest v Chelsea is settled");
+const forestGrade = gradeMatch(forest);
+assert(forestGrade.actualText === "3-2", "Forest v Chelsea finished 3-2");
+assert(forestGrade.scoreText === "1-1", "Forest stored score is 1-1");
+assert(forestGrade.exact === "miss", "Forest stored score was not the result");
+assert(resultHitSummary(settledMatches).match_count === 20, "result hits use all 20 settled matches");
+assert(overUnderSummary(settledMatches).match_count === 20, "over/under uses all 20 settled matches");
+assert(bothTeamsSummary(settledMatches).match_count === 20, "both-teams-to-score uses all 20 settled matches");
+const gap = runningBookGap(settledMatches);
+assert(gap.length === 2 && gap[1].match_count === 20, "the running gap keeps every settled match");
+assert(
+  Math.abs(gap[1].gap - scorecard.book_comparison.gap_model_minus_closing) < 1e-9,
   "the running gap matches the scorecard gap",
 );
 
@@ -85,12 +106,15 @@ const postponed = {
   result: null,
   most_likely_score: { home: 1, away: 1, probability: 0.12 },
 };
+const beforeExact = exactScoreSummary(settledMatches);
 const withPostponed = exactScoreSummary([...settledMatches, postponed]);
-assert(withPostponed.match_count === 0, "a postponed match stays out of the exact-score count");
+assert(withPostponed.match_count === beforeExact.match_count, "a postponed match stays out of the exact-score count");
+assert(beforeExact.match_count === 10 && beforeExact.hits === 1, "exact-score tile counts the ten stored scores");
 assert(scorecard.counts.postponed === 0, "scorecard prints the postponed count");
-assert(scorecard.counts.settled === 10, "scorecard prints the settled count");
+assert(scorecard.counts.settled === 20, "scorecard prints the settled count");
 assert(scorecard.counts.pending === 0, "scorecard prints the pending count");
-assert(scorecard.exact_score.match_count === 0, "exact-score tile prints its match count");
+assert(scorecard.exact_score.match_count === 10, "exact-score tile prints its match count");
+assert(scorecard.exact_score.hits === 1, "exact-score tile prints the stored hits");
 assert(typeof scorecard.exact_score.always_1_1_hits === "number", "always 1-1 sits on the same tile");
 assert(
   "mean_printed_probability" in scorecard.exact_score,
@@ -163,13 +187,14 @@ walk(path.join(root, "dist"));
 const distIndex = path.join(root, "dist/index.html");
 if (fs.existsSync(distIndex)) {
   const html = visibleText(distIndex, fs.readFileSync(distIndex, "utf8"));
-  assert(html.includes("Nott'm Forest"), "production home shows the real Forest fixture");
+  assert(html.includes("Tottenham") && html.includes("Arsenal"), "production home shows a fixture still to kick off");
   assert(html.includes("Most likely score"), "production home shows a predicted score");
   assert(!html.includes("sample-local"), "production home has no sample rows");
   assert(!html.includes("127.0.0.1"), "production home does not call localhost");
   const pastPath = path.join(root, "dist/past/index.html");
   const past = visibleText(pastPath, fs.readFileSync(pastPath, "utf8"));
   assert(past.includes("Actual"), "past page shows actual scores");
+  assert(past.includes("Nott'm Forest") && past.includes("3-2"), "past page shows Forest v Chelsea 3-2");
   assert(past.includes("Exact score not stored"), "past page says when the predicted score was not stored");
   assert(past.includes("postponed"), "past page shows the postponed count");
   assert(!past.includes("sample-local"), "past page has no sample rows");

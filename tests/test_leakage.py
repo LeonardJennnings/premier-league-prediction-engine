@@ -281,6 +281,9 @@ def test_committed_score_table_matches_the_publish_hash():
     for published in predictions:
         if not published.get("score_table"):
             continue
+        # The blend line is a second table. This check is the pure model only.
+        if str(published.get("forecast_line") or "model") != "model":
+            continue
         version = str(published["artefact_version"])
         model_path = MODELS_DIR / version / "model.json"
         meta_path = MODELS_DIR / version / "meta.json"
@@ -296,7 +299,7 @@ def test_committed_score_table_matches_the_publish_hash():
         assert markets["home"] == pytest.approx(published["p_home"], abs=1e-12)
         assert markets["over_25"] == pytest.approx(published["p_over_25"], abs=1e-12)
         scored += 1
-    assert scored == 11
+    assert scored == 30
 
 
 def test_tuning_code_cannot_import_the_ledger():
