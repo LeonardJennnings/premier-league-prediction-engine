@@ -7,6 +7,7 @@ import {
   gradeMatch,
   type LedgerFile,
 } from "../../lib/ledger";
+import { cellsForMatch } from "../../lib/score-table";
 
 export function getStaticPaths() {
   const settled = settledFile as LedgerFile;
@@ -46,7 +47,7 @@ function statusLabel(status: string): string {
     day.matches.map((match) => (
       <MatchRow
         match={asPrediction(match)}
-        grade={gradeMatch(match)}
+        grade={gradeMatch(match, cellsForMatch(match))}
         settled={match.status === "settled"}
         statusLabel={statusLabel(match.status)}
       />

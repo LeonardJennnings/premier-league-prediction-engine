@@ -29,13 +29,23 @@ const secondary = secondaryMarketsLine(match);
   {
     grade && (
       <div class="forecast">
-        {grade.scoreText ? (
+        <p class="result-line">
+          Most likely result {grade.resultName}
+          <span class="nums"> ({grade.resultPct})</span>
+        </p>
+        {grade.resultScoreText && grade.resultScoreLabel ? (
           <p class="score">
+            {grade.resultScoreLabel} {grade.resultScoreText}
+            <span class="nums"> ({grade.resultScorePct})</span>
+          </p>
+        ) : (
+          !grade.scoreText && <p class="score missing">No predicted score stored</p>
+        )}
+        {grade.scoreText && (
+          <p class="stored">
             Most likely score {grade.scoreText}
             <span class="nums"> ({grade.scorePct})</span>
           </p>
-        ) : (
-          <p class="score missing">No predicted score stored</p>
         )}
         {grade.expectedGoals && (
           <p class="xg">Expected goals {grade.expectedGoals}</p>
@@ -50,10 +60,6 @@ const secondary = secondaryMarketsLine(match);
         {match.book_reconstructed_score?.label && (
           <p class="note">{match.book_reconstructed_score.label}</p>
         )}
-        <p class="result-line">
-          Most likely result {grade.resultName}
-          <span class="nums"> ({grade.resultPct})</span>
-        </p>
         {grade.disagree && (
           <p class="disagree">
             The most likely score and the most likely result are not the same outcome.
@@ -168,6 +174,7 @@ const secondary = secondaryMarketsLine(match);
   }
 
   .result-line,
+  .stored,
   .xg,
   .note,
   .disagree {

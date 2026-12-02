@@ -27,9 +27,11 @@ import {
   overUnderSummary,
   resultHitSummary,
   runningBookGap,
+  scoreOutcome,
   visibleUpcoming,
 } from "../src/lib/ledger.ts";
 import { buildWaffle, homeOutcomeBuckets, pctWidths, properScores } from "../src/lib/metrics.ts";
+import { cellsForMatch } from "../src/lib/score-table.ts";
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const previewRoot = join(webRoot, "preview");
@@ -40,9 +42,8 @@ const card = JSON.parse(readFileSync(join(webRoot, "src/data/ledger-scorecard.js
 const nowMs = Date.now();
 const weekendDays = visibleUpcoming(upcoming, nowMs);
 const settledMatches = flattenMatches(settledFile.matchdays);
-const scoreTables = loadScoreTables();
 const predictions = settledMatches.map(asPrediction);
-const exact = exactScoreSummary(settledMatches);
+const exact = exactScoreSummary(settledMatches, cellsForMatch);
 const results = resultHitSummary(settledMatches);
 const totals = overUnderSummary(settledMatches);
 const both = bothTeamsSummary(settledMatches);
@@ -75,7 +76,7 @@ function assertLedger() {
     throw new Error("range drifted");
   }
   if (card.counts.settled !== 21 || card.counts.pending !== 4) throw new Error("counts drifted");
-  if (exact.hits !== 1 || exact.match_count !== 11) throw new Error("exact score drifted");
+  if (exact.hits !== 0 || exact.match_count !== 11) throw new Error(`exact score drifted: ${exact.hits} of ${exact.match_count}`);
   if (results.hits !== 11 || results.match_count !== 21) throw new Error("result hits drifted");
   if (formatNat(card.home_draw_away.model_log_loss) !== "1.057") throw new Error("1X2 log loss drifted");
   if (brierText !== "0.214") throw new Error(`Brier drifted: ${brierText}`);
@@ -84,7 +85,7 @@ function assertLedger() {
   const [resultCalls, scoreCalls, bothCalls, overCalls] = callRows().map((row) => row[1]);
   const matched = (calls) => calls.filter(Boolean).length;
   if (matched(resultCalls) !== 11 || resultCalls.length !== 21) throw new Error("result grid drifted");
-  if (matched(scoreCalls) !== 1 || scoreCalls.length !== 11) throw new Error("score grid drifted");
+  if (matched(scoreCalls) !== 0 || scoreCalls.length !== 11) throw new Error(`score grid drifted: ${matched(scoreCalls)} of ${scoreCalls.length}`);
   console.log(`calls result ${matched(resultCalls)} of ${resultCalls.length}, exact ${matched(scoreCalls)} of ${scoreCalls.length}, both ${matched(bothCalls)} of ${bothCalls.length}, over ${matched(overCalls)} of ${overCalls.length}`);
   if (weekendDays.reduce((n, day) => n + day.matches.length, 0) < 1) {
     throw new Error("weekend slate is empty");
@@ -113,7 +114,7 @@ function prepare(match) {
   const bookOk = hasBookOneXTwo(pred);
   return {
     match,
-    grade: gradeMatch(match),
+    grade: gradeMatch(match, cellsForMatch(match)),
     pred,
     kickoff: formatKickoff(match.kickoff_utc),
     modelWidths: widthsOf(match.p_home, match.p_draw, match.p_away),
@@ -140,77 +141,23 @@ function reconBlock(match) {
   return `<p class="recon">Book reconstructed most likely score ${reconstructed.home}-${reconstructed.away} <span class="nums">(${esc(pctLabel(reconstructed.probability))})</span></p>${label}`;
 }
 
-function loadScoreTables() {
-  const path = join(webRoot, "..", "data/ledger/predictions.jsonl");
-  const byId = new Map();
-  for (const line of readFileSync(path, "utf8").split("\n")) {
-    if (!line.trim()) continue;
-    const row = JSON.parse(line);
-    if (row.forecast_line && row.forecast_line !== "model") continue;
-    if (String(row.model_version || "").endsWith("+market")) continue;
-    if (!row.score_table?.cells) continue;
-    const bucket = byId.get(row.match_id) ?? [];
-    bucket.push(row);
-    byId.set(row.match_id, bucket);
+const RESULT_SCORE_LABEL = {
+  Home: "Most likely home score",
+  Draw: "Most likely draw",
+  Away: "Most likely away score",
+};
+
+function scoreSentence(grade) {
+  if (grade.resultScoreText && grade.resultScoreLabel) {
+    return `<p class="score under">${esc(grade.resultScoreLabel)} ${esc(grade.resultScoreText)} <span class="nums">(${esc(grade.resultScorePct)})</span></p>`;
   }
-  return byId;
+  if (!grade.scoreText) return `<p class="score under missing">No predicted score stored</p>`;
+  return "";
 }
 
-function outcomeOf(home, away) {
-  if (home > away) return "H";
-  if (home < away) return "A";
-  return "D";
-}
-
-function tableFor(match) {
-  const rows = scoreTables.get(match.match_id) ?? [];
-  const sameVersion = rows.filter((row) => row.model_version === match.model_version);
-  const pool = sameVersion.length ? sameVersion : rows;
-  const stored = match.most_likely_score;
-  if (stored) {
-    const hit = pool.find((row) => {
-      const score = row.most_likely_score;
-      return score && score.home === stored.home && score.away === stored.away && Math.abs(score.probability - stored.probability) < 1e-9;
-    });
-    if (hit) return hit.score_table;
-  }
-  return pool.at(-1)?.score_table ?? null;
-}
-
-function conditionalScore(match, resultCode) {
-  const table = tableFor(match);
-  if (table?.cells) {
-    let best = null;
-    table.cells.forEach((row, home) => {
-      row.forEach((probability, away) => {
-        if (outcomeOf(home, away) !== resultCode) return;
-        const closer = !best || probability > best.probability + 1e-15 || (Math.abs(probability - best.probability) <= 1e-15 && (home < best.home || (home === best.home && away < best.away)));
-        if (closer) best = { home, away, probability };
-      });
-    });
-    if (best) return best;
-  }
-  const stored = [match.most_likely_score, ...(match.next_scores ?? [])].filter(Boolean);
-  const fitting = stored.filter((score) => outcomeOf(score.home, score.away) === resultCode);
-  fitting.sort((a, b) => b.probability - a.probability || a.home - b.home || a.away - b.away);
-  return fitting[0] ?? null;
-}
-
-function displayedScore(vm) {
-  const resultCode = { Home: "H", Draw: "D", Away: "A" }[vm.grade.resultName];
-  const picked = resultCode ? conditionalScore(vm.match, resultCode) : null;
-  if (picked) {
-    return { text: `${picked.home}-${picked.away}`, pct: pctLabel(picked.probability), agrees: true };
-  }
-  if (!vm.grade.scoreText) return null;
-  return { text: vm.grade.scoreText, pct: vm.grade.scorePct, agrees: !vm.grade.disagree };
-}
-
-function scoreSentence(vm, rank) {
-  const cls = rank === "under" ? "score under" : "score";
-  const shown = displayedScore(vm);
-  if (!shown) return `<p class="${cls} missing">No predicted score stored</p>`;
-  return `<p class="${cls}">Most likely score ${esc(shown.text)} <span class="nums">(${esc(shown.pct)})</span></p>`;
+function storedSentence(grade) {
+  if (!grade.scoreText) return "";
+  return `<p class="stored">Most likely score ${esc(grade.scoreText)} <span class="nums">(${esc(grade.scorePct)})</span></p>`;
 }
 
 function resultSentence(grade, rank) {
@@ -218,25 +165,22 @@ function resultSentence(grade, rank) {
   return `<p class="${cls}">Most likely result ${esc(grade.resultName)} <span class="nums">(${esc(grade.resultPct)})</span></p>`;
 }
 
-function underScore(vm, includeResult) {
-  const { grade } = vm;
+function underScore(grade) {
   const parts = [];
-  if (includeResult) parts.push(resultSentence(grade, "under"));
   if (grade.expectedGoals) parts.push(`<p class="xg">Expected goals ${esc(grade.expectedGoals)}</p>`);
   if (grade.omittedReason) parts.push(`<p class="note">${esc(grade.omittedReason)}</p>`);
-  if (!displayedScore(vm)?.agrees) {
+  if (grade.disagree) {
     parts.push(`<p class="disagree">The most likely score and the most likely result are not the same outcome.</p>`);
   }
   return parts.join("");
 }
 
 function rowForecast(vm, past) {
-  const played = past && vm.grade.actualText;
-  if (!past) {
-    return `<div class="forecast">${resultSentence(vm.grade, "hero")}${scoreSentence(vm, "under")}${underScore(vm, false)}</div>`;
-  }
-  const actual = played ? `<p class="actual-line">Actual ${esc(vm.grade.actualText)}</p>` : "";
-  return `<div class="forecast">${actual}${scoreSentence(vm, played ? "under" : "hero")}${underScore(vm, true)}</div>`;
+  const { grade } = vm;
+  const played = past && grade.actualText;
+  const actual = played ? `<p class="actual-line">Actual ${esc(grade.actualText)}</p>` : "";
+  const result = resultSentence(grade, past ? "under" : "hero");
+  return `<div class="forecast">${actual}${result}${scoreSentence(grade)}${storedSentence(grade)}${underScore(grade)}</div>`;
 }
 
 function segments(widths) {
@@ -524,7 +468,7 @@ function callRows() {
   const both = [];
   const over = [];
   for (const match of played) {
-    const grade = gradeMatch(match);
+    const grade = gradeMatch(match, cellsForMatch(match));
     if (grade.resultCall) result.push(grade.resultCall === "hit");
     if (grade.exact === "hit" || grade.exact === "miss") score.push(grade.exact === "hit");
     if (match.p_btts_yes != null && match.p_btts_no != null) {
@@ -763,7 +707,7 @@ const shared = `
   .result-line.hero .nums { font-size: 1.35rem; font-weight: 500; }
   .xg { margin: 8px 0 0; font-size: 1.05rem; font-weight: 500; line-height: 1.4; }
   .recon { margin: 10px 0 0; font-size: 1rem; font-weight: 400; line-height: 1.4; color: var(--ink-soft); }
-  .note, .disagree, .markets, .blend, .source, .quiet { margin: 6px 0 0; font-size: 1rem; line-height: 1.45; color: var(--ink-soft); }
+  .note, .disagree, .markets, .blend, .source, .quiet, .stored { margin: 6px 0 0; font-size: 1rem; line-height: 1.45; color: var(--ink-soft); }
   .method-fact { margin: 0 0 12px; max-width: 16em; font-size: 2.05rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
   .method-next { margin: 0 0 32px; max-width: 22em; font-size: 1.45rem; font-weight: 600; line-height: 1.3; }
   .record { margin: 0 0 20px; }
@@ -845,14 +789,19 @@ function cssDesk() {
 
 for (const day of weekendDays) {
   for (const match of day.matches) {
-    const vm = { match, grade: gradeMatch(match) };
-    const shown = displayedScore(vm);
-    if (!shown) continue;
-    const [home, away] = shown.text.split("-").map(Number);
-    const want = { Home: "H", Draw: "D", Away: "A" }[vm.grade.resultName];
-    if (outcomeOf(home, away) !== want) {
-      throw new Error(`${match.home_team} shows ${shown.text} under ${vm.grade.resultName}`);
+    const grade = gradeMatch(match, cellsForMatch(match));
+    if (!grade.resultScoreText || !grade.resultScoreLabel) {
+      throw new Error(`${match.home_team} has no score under ${grade.resultName}`);
     }
+    if (grade.resultScoreLabel !== RESULT_SCORE_LABEL[grade.resultName]) {
+      throw new Error(`${match.home_team} labels the result score "${grade.resultScoreLabel}"`);
+    }
+    const [home, away] = grade.resultScoreText.split("-").map(Number);
+    const want = { Home: "H", Draw: "D", Away: "A" }[grade.resultName];
+    if (scoreOutcome(home, away) !== want) {
+      throw new Error(`${match.home_team} shows ${grade.resultScoreText} under ${grade.resultName}`);
+    }
+    if (!grade.scoreText) throw new Error(`${match.home_team} hides the stored score`);
   }
 }
 
