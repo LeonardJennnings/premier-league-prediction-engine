@@ -21,7 +21,7 @@ const secondary = secondaryMarketsLine(match);
     <h3>
       <ClubName name={match.home_team} />
       {" vs "}
-      <ClubName name={match.away_team} />
+      <ClubName name={match.away_team} delay="0.22s" />
     </h3>
     <span class="kick nums">{formatKickoff(match.kickoff_utc)}</span>
   </div>

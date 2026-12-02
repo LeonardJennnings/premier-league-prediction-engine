@@ -261,7 +261,13 @@ if (fs.existsSync(distIndex)) {
   const clubName = fs.readFileSync(path.join(root, "src/components/ClubName.astro"), "utf8");
   assert(clubName.includes('aria-hidden="true"'), "the colour cue is not a second label");
   assert(!clubName.includes("<img") && !clubName.includes("crest"), "the colour cue is not a crest");
-  assert(!matchRow.includes("transition") && !matchRow.includes("@keyframes"), "the fixture row does not animate");
+  assert(clubName.includes("@keyframes cue-pop"), "the colour cue pops once");
+  assert(clubName.includes("@keyframes cue-slide"), "the colour cue slides once");
+  assert(clubName.includes("prefers-reduced-motion"), "the colour cue stays still when motion is reduced");
+  assert(!/\.club\s*\{[^}]*animation/.test(clubName), "the club name itself does not animate");
+  assert(!matchRow.includes("transition") && !matchRow.includes("@keyframes"), "the score and the fixture row do not animate");
+  const strip = fs.readFileSync(path.join(root, "src/components/ProbabilityStrip.astro"), "utf8");
+  assert(!strip.includes("@keyframes") && !strip.includes("animation:"), "probabilities do not animate");
   const howPath = path.join(root, "dist/how-it-works/index.html");
   const howHtml = fs.readFileSync(howPath, "utf8");
   const howText = visibleText(howPath, howHtml);

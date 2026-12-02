@@ -3,13 +3,16 @@ import { clubColours } from "../lib/club-colours";
 
 interface Props {
   name: string;
+  /** Second club in a fixture follows the first. Same motion either side. */
+  delay?: "0s" | "0.22s";
 }
 
 const { name } = Astro.props;
+const delay = Astro.props.delay === "0.22s" ? "0.22s" : "0s";
 const colours = clubColours(name);
 ---
 
-<span class="club">
+<span class="club" style={`--cue-delay: ${delay}`}>
   {
     colours && (
       <span class="club-colour" aria-hidden="true">
@@ -26,7 +29,7 @@ const colours = clubColours(name);
   .club {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     white-space: nowrap;
     vertical-align: middle;
   }
@@ -39,11 +42,57 @@ const colours = clubColours(name);
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 2px;
+    transform-origin: center;
+    animation: cue-pop 0.9s ease both;
+    animation-delay: var(--cue-delay, 0s);
   }
 
   .swatch {
     flex: 1 1 0;
     min-width: 0;
     height: 100%;
+    animation: cue-slide 0.45s ease both;
+    animation-delay: calc(var(--cue-delay, 0s) + 0.05s);
+  }
+
+  .swatch + .swatch {
+    animation-delay: calc(var(--cue-delay, 0s) + 0.16s);
+  }
+
+  @keyframes cue-pop {
+    0% {
+      opacity: 0;
+      transform: translateX(-14px) scale(0.35, 0.3);
+    }
+    28% {
+      opacity: 1;
+      transform: translateX(0) scale(1, 1);
+    }
+    55% {
+      transform: scale(1.18, 2.3);
+    }
+    78% {
+      transform: scale(1, 0.78);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes cue-slide {
+    from {
+      transform: translateY(110%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .club-colour,
+    .swatch {
+      animation: none;
+    }
   }
 </style>
