@@ -12,6 +12,7 @@ import {
   exactScoreSummary,
   gradeMatch,
   overUnderSummary,
+  publishBookGaps,
   resultHitSummary,
   runningBookGap,
   sampleAllowed,
@@ -159,6 +160,24 @@ assert(gap.length === 2 && gap[1].match_count === 20, "the running gap keeps the
 assert(
   Math.abs(gap[1].gap - scorecard.book_comparison.gap_model_minus_closing) < 1e-9,
   "the running gap matches the scorecard gap",
+);
+const publishes = publishBookGaps(settledMatches);
+assert(publishes.length === 2, "the closing gap is two publishes");
+assert(
+  publishes[0].matchday === 11 && publishes[0].match_count === 10,
+  "the first publish is matchday 11",
+);
+assert(
+  publishes[1].matchday === 12 && publishes[1].match_count === 10,
+  "the second publish is matchday 12",
+);
+assert(
+  Math.abs(
+    publishes[0].gap * publishes[0].match_count +
+      publishes[1].gap * publishes[1].match_count -
+      scorecard.book_comparison.gap_model_minus_closing * scorecard.book_comparison.match_count,
+  ) < 1e-9,
+  "the two publishes add up to the scorecard gap",
 );
 
 const postponed = {
