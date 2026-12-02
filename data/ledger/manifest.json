@@ -5,19 +5,19 @@
       "sha256": "bd9f7599e9bc8691fc7da5d006431860f09a98579454a7e49b5264e53369a31c"
     },
     "book_lines.jsonl": {
-      "lines": 50,
-      "sha256": "83a2671cf50f292d83746a6529c651a4820b7017ea9786fada5ae69a0be3502b"
+      "lines": 55,
+      "sha256": "2d4c10d3db9bc2f94cc955b58690c208892b9f656815dcbdf5f2fafefb6af709"
     },
     "predictions.jsonl": {
       "lines": 50,
       "sha256": "0394e6fb88aec462d0591806a8aea4109f77e583e5b0727d8e8db243a0f95586"
     },
     "settlements.jsonl": {
-      "lines": 20,
-      "sha256": "d325c0bf058a3717145a7565dcd1038cca5ee153039d509841ea3990bef1c4d6"
+      "lines": 22,
+      "sha256": "a0c98d61f7cc26aec37c60574176ba919d98a3a2c31e29057a0df4dff9550d1c"
     }
   },
-  "generated_at": "2026-12-01T18:02:16Z",
+  "generated_at": "2026-12-02T19:57:30Z",
   "model_versions": [
     "dc-20261108-a7b8d765",
     "dc-20261123-e6a133cc-grid",
