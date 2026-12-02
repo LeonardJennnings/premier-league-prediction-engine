@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { clubColours } from "../src/lib/club-colours.ts";
 import {
   bothTeamsSummary,
   exactScoreSummary,
@@ -152,6 +153,29 @@ assert(
 assert(!JSON.stringify(scorecard).includes("last 10"), "no last-10 tile in the scorecard");
 assert(scorecard.note.includes("small number of matches"), "the short-record sentence is on the scorecard");
 
+const namedClubs = new Set();
+function collectClubs(value) {
+  if (!value || typeof value !== "object") return;
+  if (typeof value.home_team === "string") namedClubs.add(value.home_team);
+  if (typeof value.away_team === "string") namedClubs.add(value.away_team);
+  for (const child of Object.values(value)) collectClubs(child);
+}
+collectClubs(upcoming);
+collectClubs(settled);
+collectClubs(
+  JSON.parse(fs.readFileSync(path.join(root, "src/lib/sample-settled.json"), "utf8")),
+);
+for (const name of namedClubs) {
+  const colours = clubColours(name);
+  assert(
+    colours != null && colours.length >= 1 && colours.length <= 2,
+    `${name} has one or two flat colour cues`,
+  );
+}
+assert(clubColours("Manchester City")?.length === 1, "Manchester City uses the Man City cue");
+assert(clubColours("Nottingham Forest")?.length === 1, "Nottingham Forest uses the Forest cue");
+assert(clubColours("Not a club") == null, "an unknown club gets no colour cue");
+
 assert(sampleAllowed(undefined) === false, "sample stays off unless the flag is exactly 1");
 assert(sampleAllowed("") === false, "an empty sample flag does not show sample");
 assert(sampleAllowed("1") === true, "PUBLIC_SHOW_SAMPLE=1 is the only sample switch");
@@ -207,12 +231,14 @@ const distIndex = path.join(root, "dist/index.html");
 if (fs.existsSync(distIndex)) {
   const html = visibleText(distIndex, fs.readFileSync(distIndex, "utf8"));
   assert(html.includes("Tottenham") && html.includes("Arsenal"), "production home shows a fixture still to kick off");
+  assert(fs.readFileSync(distIndex, "utf8").includes("club-colour"), "home page shows a flat colour cue beside a club");
   assert(html.includes("Most likely score"), "production home shows a predicted score");
   assert(!html.includes("sample-local"), "production home has no sample rows");
   assert(!html.includes("127.0.0.1"), "production home does not call localhost");
   const pastPath = path.join(root, "dist/past/index.html");
   const past = visibleText(pastPath, fs.readFileSync(pastPath, "utf8"));
   assert(past.includes("Actual"), "past page shows actual scores");
+  assert(fs.readFileSync(pastPath, "utf8").includes("club-colour"), "past page shows a flat colour cue beside a club");
   assert(past.includes("Nott'm Forest") && past.includes("3-2"), "past page shows Forest v Chelsea 3-2");
   assert(past.includes("Exact score not stored"), "past page says when the predicted score was not stored");
   assert(past.includes("postponed"), "past page shows the postponed count");
@@ -231,6 +257,23 @@ if (fs.existsSync(distIndex)) {
     matchRow.includes("Book reconstructed most likely score"),
     "upcoming row can name the reconstructed score",
   );
+  assert(matchRow.includes("ClubName"), "fixture row prints each club with its name");
+  const clubName = fs.readFileSync(path.join(root, "src/components/ClubName.astro"), "utf8");
+  assert(clubName.includes('aria-hidden="true"'), "the colour cue is not a second label");
+  assert(!clubName.includes("<img") && !clubName.includes("crest"), "the colour cue is not a crest");
+  assert(!matchRow.includes("transition") && !matchRow.includes("@keyframes"), "the fixture row does not animate");
+  const howPath = path.join(root, "dist/how-it-works/index.html");
+  const howHtml = fs.readFileSync(howPath, "utf8");
+  const howText = visibleText(howPath, howHtml);
+  const shown = [...namedClubs].filter((name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|[^A-Za-z0-9'])${escaped}(?=$|[^A-Za-z0-9'])`).test(howText);
+  });
+  if (shown.length > 0) {
+    assert(howHtml.includes("club-colour"), "how-it-works shows a flat colour cue beside a club");
+  } else {
+    assert(true, "how-it-works prints no club name");
+  }
 } else {
   assert(false, "dist is missing; run the site build before this check");
 }

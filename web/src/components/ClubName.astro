@@ -1,0 +1,49 @@
+---
+import { clubColours } from "../lib/club-colours";
+
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+const colours = clubColours(name);
+---
+
+<span class="club">
+  {
+    colours && (
+      <span class="club-colour" aria-hidden="true">
+        {colours.map((colour) => (
+          <span class="swatch" style={`background-color: ${colour}`} />
+        ))}
+      </span>
+    )
+  }
+  {name}
+</span>
+
+<style>
+  .club {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  .club-colour {
+    display: inline-flex;
+    width: 16px;
+    height: 11px;
+    flex: 0 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+  }
+
+  .swatch {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+  }
+</style>

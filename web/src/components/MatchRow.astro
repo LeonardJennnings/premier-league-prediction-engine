@@ -2,6 +2,7 @@
 import type { MatchGrade } from "../lib/ledger";
 import type { MatchPrediction } from "../lib/types";
 import { formatKickoff, pctLabel, resultLabel, secondaryMarketsLine } from "../lib/format";
+import ClubName from "./ClubName.astro";
 import ProbabilityStrip from "./ProbabilityStrip.astro";
 
 interface Props {
@@ -17,7 +18,11 @@ const secondary = secondaryMarketsLine(match);
 
 <article class="match">
   <div class="fixture">
-    <h3>{match.home_team} vs {match.away_team}</h3>
+    <h3>
+      <ClubName name={match.home_team} />
+      {" vs "}
+      <ClubName name={match.away_team} />
+    </h3>
     <span class="kick nums">{formatKickoff(match.kickoff_utc)}</span>
   </div>
 
