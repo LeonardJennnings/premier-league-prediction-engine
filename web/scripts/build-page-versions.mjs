@@ -138,7 +138,7 @@ function forecast(vm, includeRecon = true) {
   const { grade, match } = vm;
   const parts = [];
   if (grade.scoreText) {
-    parts.push(`<p class="score">Most likely score <span class="nums">${esc(grade.scoreText)}</span> <span class="nums">(${esc(grade.scorePct)})</span></p>`);
+    parts.push(`<p class="score">Most likely score ${esc(grade.scoreText)} <span class="nums">(${esc(grade.scorePct)})</span></p>`);
   } else {
     parts.push(`<p class="score missing">No predicted score stored</p>`);
   }
@@ -336,12 +336,12 @@ function bucketHtml() {
 }
 
 const METHOD = [
-  ["s1", "What you are looking at", "Weekend probabilities for Premier League matches, home, draw, and away, with the book as a peer column. This is a public lab ledger, not a tip sheet."],
+  ["s1", "What you are looking at", "Weekend probabilities for Premier League matches: home, draw, and away, with the book as a peer column. This is a public lab ledger, not a tip sheet."],
   ["s2", "Data", "Historical results and closing odds come from football-data.co.uk. Upcoming fixtures come from football-data.org. When that free book file has no Premier League rows, the book column stays empty."],
-  ["s3", "Goals model, then a scoreline grid", "A goals model produces a scoreline grid. From that grid we derive home, draw, and away, both teams to score, and over / under 2.5. Secondary markets stay under each match. The most likely score is one cell. The most likely result is the largest of home, draw, and away. The two can disagree. Matchday 11, published on 17 Nov 2026, keeps the probabilities from that day. It has no predicted score, because none was stored then."],
-  ["s4", "Walk-forward", "Walk-forward means we train only on what was knowable before each week, then score the next week cold. Folds stay research truth. The public site shows calendar and weekend views of stored rows. Publish writes a row once. A later fit leaves a match that already has a model line untouched."],
+  ["s3", "Goals model, then a scoreline grid", "A goals model produces a scoreline grid. Home, draw, and away are the sums of that table. Both teams to score, and over / under 2.5, are other sums of the same table. Those lines sit under the match. The most likely score is the cell with the largest probability, printed with that probability, beside expected goals. The most likely result is the largest of home, draw, and away. The two can disagree."],
+  ["s4", "Walk-forward", "Walk-forward means we train only on what was knowable before each week, then score the next week cold. Folds stay research truth. The public site shows calendar and weekend views of stored rows. A later fit leaves a match that already has a model line untouched."],
   ["s5", "Calibration", "When we say about 40%, we aim for that outcome to happen about that often over many matches. Reliability curves and outcome-bucket tables teach that. Rows whose version ends in -grid take home, draw, and away from the score table itself. The separate home, draw, and away calibration is not applied to those rows. Matchday 11, published on 17 Nov 2026, keeps the probabilities from that day. It has no predicted score, because none was stored then."],
-  ["s6", "Model vs book", "Book percentages are de-vigged implied probabilities, so home, draw, and away are on the same scale. De-vig means removing the bookmaker margin so home / draw / away sum to 100% for fair comparison. Book over / under 2.5 shows beside model over / under 2.5 when present. Book both teams to score stays omitted until a source exists."],
+  ["s6", "Model vs book", "Book percentages are de-vigged implied probabilities, so home, draw, and away sit on the same scale as the model. Book over / under 2.5 sits beside the model line when a price is present. Book both teams to score stays off until a source exists."],
 ];
 
 function methodBody(options) {
@@ -349,10 +349,10 @@ function methodBody(options) {
     const extra = id === "s5" && options.buckets ? bucketHtml() : "";
     return `<section class="slide still" aria-labelledby="${id}"><h2 class="section" id="${id}">${title}</h2><p>${text}</p>${extra}</section>`;
   }).join("");
-  const claims = `<section class="slide claims still" aria-labelledby="s7"><h2 class="section" id="s7">What we do not claim</h2><ul><li>There is no affiliate link, and no control that asks a reader to act.</li><li>Beating the closing book is not required to ship.</li><li>Entertainment and probability literacy only. It is not financial advice.</li><li>A published row whose version ends in -grid is the plain sum of the score table.</li><li>The closing book has not been beaten.</li></ul></section>`;
+  const claims = `<section class="slide claims still" aria-labelledby="s7"><h2 class="section" id="s7">What we do not claim</h2><ul><li>There is no affiliate link, and no control that asks anyone to act.</li><li>Beating the closing book is not required to ship.</li><li>Entertainment and probability literacy only. It is not financial advice.</li><li>A published row whose version ends in -grid is the plain sum of the score table.</li><li>The closing book has not been beaten.</li></ul></section>`;
   const diagram = `<section class="slide diagram" aria-labelledby="s8"><h2 class="section" id="s8">One diagram</h2><p class="flow" role="img" aria-label="Data to publish flow"><span>Data</span><span class="arrow" aria-hidden="true">→</span><span>Goals model</span><span class="arrow" aria-hidden="true">→</span><span>Grid to markets</span><span class="arrow" aria-hidden="true">→</span><span>Publish once</span></p><p class="flow-note">Ledger in git. The browser never fits the model.</p></section>`;
-  const depth = `<details class="depth still"><summary>Optional depth</summary><div class="depth-body"><p>De-vig means removing the bookmaker margin from implied probabilities so home / draw / away sum to 100% and can sit next to the model.</p><p>Brier score measures how close probability forecasts were to the outcomes. Lower is closer. Log loss is a related proper score that penalises a confident wrong call more sharply.</p></div></details>`;
-  const peeks = `<section class="peeks still" aria-label="Counted peeks"><p class="nums peek"><strong>${esc(brierText)}</strong><span>mean Brier (1X2), ${scores.n} settled matches</span></p><p class="nums peek"><strong>${esc(hitText)}</strong><span>most likely results that happened</span></p></section>`;
+  const depth = `<details class="depth still"><summary>Optional depth</summary><div class="depth-body"><p>De-vig means removing the bookmaker margin so home, draw, and away sum to 100% and can sit next to the model.</p><p>Brier is how close the probability forecasts were to the outcomes. Lower is closer. Log loss is a related proper score. It penalises a confident wrong call more sharply.</p></div></details>`;
+  const peeks = `<section class="peeks still" aria-label="Counted peeks"><p class="peek"><strong class="nums">${esc(brierText)}</strong><span>mean Brier (1X2), ${scores.n} matches</span></p><p class="peek"><strong class="nums">${esc(hitText)}</strong><span>most likely results that happened</span></p></section>`;
   return `${peeks}${slides}${claims}${diagram}${depth}`;
 }
 
@@ -380,16 +380,19 @@ function renderDesk(vm, past, delays) {
 }
 
 function renderRail(vm, past, delays) {
-  const grade = vm.grade;
-  const score = grade.scoreText
-    ? `<p class="score"><span class="kicker">Most likely score</span><span class="big nums">${esc(grade.scoreText)}</span><span class="pct nums">${esc(grade.scorePct)}</span></p>`
-    : `<p class="score missing">No predicted score stored</p>`;
-  const rest = forecast(vm).replace(/<p class="score">[\s\S]*?<\/p>/, "").replace(/<p class="score missing">[\s\S]*?<\/p>/, "");
-  return `<article class="rail"><div class="rail-top"><h3>${clubs(vm.match.home_team, vm.match.away_team, delays[0], delays[1])}</h3><time class="nums" datetime="${esc(vm.match.kickoff_utc)}">${esc(vm.kickoff)}</time></div>${score}<div class="forecast">${rest}</div><div class="strips">${strip("model", vm.modelWidths)}${strip("book", vm.bookWidths)}</div>${markets(vm, past)}</article>`;
+  return `<article class="rail"><div class="rail-top"><h3>${clubs(vm.match.home_team, vm.match.away_team, delays[0], delays[1])}</h3><time class="nums" datetime="${esc(vm.match.kickoff_utc)}">${esc(vm.kickoff)}</time></div>${forecast(vm)}<div class="strips">${strip("model", vm.modelWidths)}${strip("book", vm.bookWidths)}</div>${markets(vm, past)}</article>`;
+}
+
+function kickoffHtml(vm) {
+  const [day, clock] = vm.kickoff.split(", ");
+  const body = clock
+    ? `<span class="day">${esc(day)}</span><span class="clock">${esc(clock)}</span>`
+    : esc(vm.kickoff);
+  return `<time datetime="${esc(vm.match.kickoff_utc)}">${body}</time>`;
 }
 
 function renderReport(vm, past, delays) {
-  return `<tr class="match"><td class="fix">${clubs(vm.match.home_team, vm.match.away_team, delays[0], delays[1])}</td><td class="when nums"><time datetime="${esc(vm.match.kickoff_utc)}">${esc(vm.kickoff)}</time></td><td>${forecast(vm, false)}</td><td>${strip("model", vm.modelWidths)}</td><td>${strip("book", vm.bookWidths)}</td></tr><tr class="sub"><td colspan="5">${reconBlock(vm.match)}${markets(vm, past)}</td></tr>`;
+  return `<tr class="match"><td class="fix">${clubs(vm.match.home_team, vm.match.away_team, delays[0], delays[1])}</td><td class="when nums">${kickoffHtml(vm)}</td><td>${forecast(vm, false)}</td><td>${strip("model", vm.modelWidths)}</td><td>${strip("book", vm.bookWidths)}</td></tr><tr class="sub"><td colspan="5">${reconBlock(vm.match)}${markets(vm, past)}</td></tr>`;
 }
 
 function reportTable(days, past, delays) {
@@ -462,7 +465,7 @@ const VERSIONS = [
   },
 ];
 
-function shell({ css, n, name, title, active, body }) {
+function shell({ css, n, title, active, body }) {
   const links = [
     ["weekend.html", "weekend", "Weekend"],
     ["past.html", "past", "Past"],
@@ -489,8 +492,11 @@ ${css()}
 <body>
   <div class="wrap">
     <header class="top">
-      <h1>Premier League Prediction Engine<span>Public lab ledger / Preview ${n}, ${esc(name)}</span></h1>
-      <nav aria-label="Primary">${nav}</nav>
+      <h1>Premier League Prediction Engine<span>Public lab ledger</span></h1>
+      <div class="end">
+        <p class="preview-mark">Preview ${n}</p>
+        <nav aria-label="Primary">${nav}</nav>
+      </div>
     </header>
     <div class="rule" aria-hidden="true"></div>
     <main>
@@ -571,11 +577,11 @@ function indexPage() {
 </head>
 <body>
   <h1>Desktop previews</h1>
-  <p>Three layouts of the same committed ledger. Probabilities are the stored figures. Desktop width.</p>
+  <p>Three views of the same ledger. The numbers are the stored figures.</p>
   <ul>
-    <li><a href="v1/weekend.html">Preview 1, Desk</a>, <a href="v1/past.html">past</a>, <a href="v1/how-it-works.html">method</a></li>
-    <li><a href="v2/weekend.html">Preview 2, Night board</a>, <a href="v2/past.html">past</a>, <a href="v2/how-it-works.html">method</a></li>
-    <li><a href="v3/weekend.html">Preview 3, Report</a>, <a href="v3/past.html">past</a>, <a href="v3/how-it-works.html">method</a></li>
+    <li><a href="v1/weekend.html">Preview 1</a>, <a href="v1/past.html">past</a>, <a href="v1/how-it-works.html">method</a></li>
+    <li><a href="v2/weekend.html">Preview 2</a>, <a href="v2/past.html">past</a>, <a href="v2/how-it-works.html">method</a></li>
+    <li><a href="v3/weekend.html">Preview 3</a>, <a href="v3/past.html">past</a>, <a href="v3/how-it-works.html">method</a></li>
   </ul>
 </body>
 </html>
@@ -589,7 +595,9 @@ const shared = `
   a { color: inherit; text-decoration: none; }
   a:focus-visible { outline: 2px solid var(--model); outline-offset: 2px; }
   .nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .end { display: flex; flex-direction: column; align-items: flex-end; }
+  .preview-mark { margin: 0; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
   h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
   h1 span { display: block; margin-top: 6px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
   nav { font-size: 1.05rem; white-space: nowrap; }
@@ -597,7 +605,7 @@ const shared = `
   nav a[aria-current="page"] { border-bottom-color: var(--ink); font-weight: 600; }
   .sep { color: var(--ink-soft); }
   .rule { height: 1px; margin: 0 0 20px; background: var(--line); transform-origin: left center; animation: draw 0.8s ease-out 1; }
-  .lead { max-width: 40em; margin: 0 0 28px; font-size: 1.08rem; }
+  .lead { max-width: 38em; margin: 0 0 28px; font-size: 1.08rem; line-height: 1.45; }
   .lead .sub { display: block; margin-top: 10px; color: var(--ink-soft); font-size: 1rem; }
   h2.section { margin: 0 0 14px; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   h2.section a { border-bottom: none; }
@@ -607,7 +615,8 @@ const shared = `
   .chip { display: inline-flex; width: 36px; height: 20px; overflow: hidden; gap: 1px; border: 1px solid var(--ink); border-radius: 2px; background: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); flex: 0 0 auto; transform-origin: center; animation: chip-pulse 0.9s ease both; animation-delay: var(--d, 0s); }
   .chip i { display: block; flex: 1 1 0; min-width: 0; }
   .fixture h3, .rail h3, .fix { font-size: 1.28rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
-  .forecast .score { margin: 0; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+  .forecast .score { margin: 0; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .xg, .actual { font-variant-numeric: tabular-nums; }
   .xg, .result-line, .recon { margin: 6px 0 0; font-size: 1.05rem; line-height: 1.4; }
   .xg { font-weight: 600; }
   .note, .disagree, .markets, .blend { margin: 6px 0 0; font-size: 1.02rem; line-height: 1.45; color: var(--ink-soft); }
@@ -664,7 +673,7 @@ function cssDesk() {
   }
   body { font-family: var(--font-sans); color: var(--ink); background: radial-gradient(ellipse 90% 50% at 50% -10%, #ddd8ce 0%, transparent 55%), linear-gradient(180deg, #e4e0d6 0%, var(--paper) 28%, #ebe8e1 100%); }
   .wrap { max-width: 1128px; margin: 28px auto 64px; padding: 28px 32px 36px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 0 rgba(22, 22, 22, 0.04); }
-  .match { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 8px 28px; padding: 18px 0 20px; border-top: 1px solid var(--line-soft); }
+  .match { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 8px 28px; padding: 18px 0 20px; border-top: 1px solid var(--line-soft); }
   .match:last-child { border-bottom: 1px solid var(--line-soft); }
   .fixture time { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 1rem; }
   .model-bar .seg.home { background: var(--model); }
@@ -681,7 +690,6 @@ function cssNight() {
     --paper: #141613; --paper-2: #1e211c; --ink: #f4f1ea; --ink-soft: #b7b2a6;
     --line: #3a3d36; --line-soft: #2c2f2a; --model: #9ddec0;
     --font-sans: "Barlow", "Noto Sans", sans-serif;
-    --font-display: "Barlow Condensed", "Barlow", sans-serif;
     --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
     color-scheme: dark;
   }
@@ -691,12 +699,9 @@ function cssNight() {
   .rail:last-child { border-bottom: 1px solid var(--line); }
   .rail::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 24%; background: linear-gradient(90deg, transparent, rgba(244, 241, 234, 0.07), transparent); animation: scan 1.35s ease-out 1; pointer-events: none; }
   .rail-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-  .rail h3 { margin: 0; font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1; }
+  .rail h3 { margin: 0; }
   .rail time { color: var(--ink-soft); font-size: 1rem; }
-  .rail .score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; margin: 14px 0 0; }
-  .kicker { font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
-  .big { font-size: 2.6rem; font-weight: 500; letter-spacing: -0.04em; line-height: 1; color: var(--ink); }
-  .pct { font-size: 1.2rem; color: var(--ink-soft); }
+  .forecast { margin-top: 12px; }
   .strips { margin-top: 8px; }
   .model-bar .seg.home { background: #1f7a52; }
   .model-bar .seg.draw { background: #d5e6dc; color: #161616; }
@@ -706,7 +711,6 @@ function cssNight() {
   .book-bar .seg.away { background: #9c968c; }
   .num { color: var(--ink); }
   .tiles .gap { grid-column: 1 / -1; }
-  .tiles .gap .num { font-size: 2.6rem; }
   @keyframes scan { from { transform: translateX(-130%); } to { transform: translateX(520%); } }
   ${shared}`;
 }
@@ -734,10 +738,12 @@ function cssReport() {
   table.report thead th:nth-child(5) { width: 18%; }
   tr.day th { padding-top: 22px; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   tr.sub td { padding-top: 0; color: var(--ink-soft); }
-  .fix { font-size: 1.15rem; font-weight: 700; }
-  .when { color: var(--ink-soft); font-size: 1rem; white-space: normal; }
+  td.fix { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  td.fix .vs { font-size: 0.95rem; font-weight: 500; color: var(--ink-soft); }
+  .when { color: var(--ink-soft); font-size: 1rem; }
+  .when time { display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
   .strip-row { grid-template-columns: 1fr; gap: 4px; min-width: 0; }
-  .hd-a { min-width: 0; text-align: left; white-space: normal; }
+  .hd-a { min-width: 0; text-align: left; white-space: nowrap; }
   .bar { width: 100%; }
   .model-bar .seg.home { background: #1a4f86; }
   .model-bar .seg.draw { background: #d5deea; color: var(--ink); }
