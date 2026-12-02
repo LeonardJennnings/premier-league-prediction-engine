@@ -46,26 +46,49 @@ export function isHit(m: MatchPrediction): boolean | null {
 }
 
 /**
- * Renormalise rounded percent widths so a strip totals 100.
- * Adjusts the largest segment when rounding drifts.
+ * Whole-number shares for the sentence and the bar.
+ * One rounding. A total of 99 or 101 stays as those three integers.
+ * Nothing is added to the largest slice.
  */
 export function pctWidths(p: ProbaTriple): {
   home: number;
   draw: number;
   away: number;
 } {
-  const raw = [
-    Math.round(p.home * 100),
-    Math.round(p.draw * 100),
-    Math.round(p.away * 100),
+  return {
+    home: Math.round(p.home * 100),
+    draw: Math.round(p.draw * 100),
+    away: Math.round(p.away * 100),
+  };
+}
+
+export type CloseResult = {
+  code: OutcomeCode;
+  name: string;
+  pct: number;
+};
+
+const RESULT_WORD: Record<OutcomeCode, string> = {
+  H: "Home",
+  D: "Draw",
+  A: "Away",
+};
+
+/**
+ * Results within one point of the leader after `pctWidths`.
+ * Empty when one result leads by more than a point.
+ * Order is home, draw, away.
+ */
+export function closeResults(p: ProbaTriple): CloseResult[] {
+  const widths = pctWidths(p);
+  const rows: CloseResult[] = [
+    { code: "H", name: RESULT_WORD.H, pct: widths.home },
+    { code: "D", name: RESULT_WORD.D, pct: widths.draw },
+    { code: "A", name: RESULT_WORD.A, pct: widths.away },
   ];
-  const sum = raw[0] + raw[1] + raw[2];
-  if (sum === 100) return { home: raw[0], draw: raw[1], away: raw[2] };
-  if (sum === 0) return { home: 34, draw: 33, away: 33 };
-  const adjusted = [...raw];
-  const maxIdx = adjusted.indexOf(Math.max(...adjusted));
-  adjusted[maxIdx] += 100 - sum;
-  return { home: adjusted[0], draw: adjusted[1], away: adjusted[2] };
+  const leader = Math.max(widths.home, widths.draw, widths.away);
+  const close = rows.filter((row) => leader - row.pct <= 1);
+  return close.length >= 2 ? close : [];
 }
 
 function oneHot(result: OutcomeCode): [number, number, number] {

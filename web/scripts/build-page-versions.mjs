@@ -192,6 +192,17 @@ function storedSentence(grade) {
 
 function resultSentence(grade, rank) {
   const cls = rank === "hero" ? "result-line hero" : "result-line";
+  if (grade.closeCall) {
+    const text = grade.closeCall
+      .map((row, index) => {
+        const piece = `${esc(row.name)} <span class="nums">${esc(row.pct)}</span>`;
+        if (index === 0) return piece;
+        if (index === grade.closeCall.length - 1) return ` and ${piece}`;
+        return `, ${piece}`;
+      })
+      .join("");
+    return `<p class="${cls}">${text}</p>`;
+  }
   return `<p class="${cls}">Most likely result ${esc(grade.resultName)} <span class="nums">(${esc(grade.resultPct)})</span></p>`;
 }
 
@@ -215,11 +226,7 @@ function rowForecast(vm, past) {
 
 function segments(widths) {
   return ["home", "draw", "away"]
-    .map((key) => {
-      const n = widths[key];
-      const text = n >= 12 ? String(n) : "";
-      return `<span class="seg ${key}" style="width:${n}%">${text}</span>`;
-    })
+    .map((key) => `<span class="seg ${key}" style="width:${widths[key]}%"></span>`)
     .join("");
 }
 
@@ -760,8 +767,10 @@ const shared = `
   .strip-label { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
   .strip-label.model { color: var(--model); }
   .bar { display: flex; height: 1.7rem; overflow: hidden; border-radius: 2px; background: var(--paper-2); }
-  .model-bar { outline: 1px solid color-mix(in srgb, var(--model) 35%, transparent); }
   .seg { display: flex; align-items: center; justify-content: center; min-width: 0; color: #f7f5f0; font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .seg.home { background: #2a2a28; }
+  .seg.draw { background: #c4bfb4; color: var(--ink); }
+  .seg.away { background: #6e6a62; }
   .hd-a { min-width: 11em; color: var(--ink-soft); font-size: 0.95rem; text-align: right; white-space: nowrap; }
   .no-book, .empty-copy { margin: 8px 0 0; color: var(--ink-soft); font-size: 1rem; }
   .outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 10px; margin: 12px 0 0; font-size: 1.05rem; }
@@ -814,12 +823,6 @@ function cssDesk() {
   .match:last-child { border-bottom: 1px solid var(--line-soft); }
   .fixture h3 { margin: 0; }
   .fixture time { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 1rem; }
-  .model-bar .seg.home { background: var(--model); }
-  .model-bar .seg.draw { background: color-mix(in srgb, var(--model) 45%, #c8d9cf); color: var(--ink); }
-  .model-bar .seg.away { background: color-mix(in srgb, var(--model) 70%, #1a1a18); }
-  .book-bar .seg.home { background: #3a3936; }
-  .book-bar .seg.draw { background: #b8b3a8; color: var(--ink); }
-  .book-bar .seg.away { background: #7a756c; }
   ${shared}`;
 }
 
@@ -830,16 +833,38 @@ if (methodBody().includes("The closing book has not been beaten.")) {
 for (const day of weekendDays) {
   for (const match of day.matches) {
     const grade = gradeMatch(match, cellsForMatch(match));
-    if (!grade.resultScoreText || !grade.resultScoreLabel) {
-      throw new Error(`${match.home_team} has no score under ${grade.resultName}`);
-    }
-    if (grade.resultScoreLabel !== RESULT_SCORE_LABEL[grade.resultName]) {
-      throw new Error(`${match.home_team} labels the result score "${grade.resultScoreLabel}"`);
-    }
-    const [home, away] = grade.resultScoreText.split("-").map(Number);
-    const want = { Home: "H", Draw: "D", Away: "A" }[grade.resultName];
-    if (scoreOutcome(home, away) !== want) {
-      throw new Error(`${match.home_team} shows ${grade.resultScoreText} under ${grade.resultName}`);
+    const widths = widthsOf(match.p_home, match.p_draw, match.p_away);
+    if (!widths) throw new Error(`${match.home_team} has no model bar`);
+    if (grade.closeCall) {
+      if (grade.closeCall.length < 2) throw new Error(`${match.home_team} close call is a single result`);
+      if (grade.resultScoreText || grade.resultScoreLabel) {
+        throw new Error(`${match.home_team} picks a score on a near tie`);
+      }
+      if (grade.disagree) throw new Error(`${match.home_team} names a most likely result on a near tie`);
+      const line = grade.closeCall.map((row) => `${row.name} ${row.pct}`).join(" ");
+      if (line.includes("Most likely")) throw new Error(`${match.home_team} close call uses most likely`);
+      for (const row of grade.closeCall) {
+        const key = row.name === "Home" ? "home" : row.name === "Draw" ? "draw" : "away";
+        if (row.pct !== `${widths[key]}%`) {
+          throw new Error(`${match.home_team} ${row.name} ${row.pct} is not the bar's ${widths[key]}`);
+        }
+      }
+    } else {
+      if (!grade.resultScoreText || !grade.resultScoreLabel) {
+        throw new Error(`${match.home_team} has no score under ${grade.resultName}`);
+      }
+      if (grade.resultScoreLabel !== RESULT_SCORE_LABEL[grade.resultName]) {
+        throw new Error(`${match.home_team} labels the result score "${grade.resultScoreLabel}"`);
+      }
+      const [home, away] = grade.resultScoreText.split("-").map(Number);
+      const want = { Home: "H", Draw: "D", Away: "A" }[grade.resultName];
+      if (scoreOutcome(home, away) !== want) {
+        throw new Error(`${match.home_team} shows ${grade.resultScoreText} under ${grade.resultName}`);
+      }
+      const picked = { Home: widths.home, Draw: widths.draw, Away: widths.away }[grade.resultName];
+      if (grade.resultPct !== `${picked}%`) {
+        throw new Error(`${match.home_team} says ${grade.resultPct} beside a ${picked} bar`);
+      }
     }
     if (!grade.scoreText) throw new Error(`${match.home_team} hides the stored score`);
   }
@@ -847,6 +872,34 @@ for (const day of weekendDays) {
 
 const written = VERSIONS.flatMap(writeVersion);
 writeFileSync(join(previewRoot, "index.html"), indexPage());
+const weekendHtml = readFileSync(join(previewRoot, "v1/weekend.html"), "utf8");
+if (weekendHtml.includes(".model-bar .seg") || weekendHtml.includes("background: var(--model)")) {
+  throw new Error("the bar still uses model green");
+}
+if (!weekendHtml.includes(".strip-label.model { color: var(--model)")) {
+  throw new Error("the model word lost its green");
+}
+const chelseaAt = weekendHtml.indexOf("Chelsea");
+const chelseaEnd = weekendHtml.indexOf("<article", chelseaAt);
+const chelseaBlock = weekendHtml.slice(chelseaAt, chelseaEnd);
+if (!chelseaBlock.includes("Liverpool")) throw new Error("Chelsea block missed Liverpool");
+if (!chelseaBlock.includes('Home <span class="nums">37%</span> and Away <span class="nums">38%</span>')) {
+  throw new Error("Chelsea does not print both probabilities on the large line");
+}
+if (chelseaBlock.includes("Most likely result") || chelseaBlock.includes("Most likely away score")) {
+  throw new Error("Chelsea still crowns the away side");
+}
+const leedsAt = weekendHtml.indexOf("Leeds");
+const leedsEnd = weekendHtml.indexOf("<article", leedsAt);
+const leedsBlock = weekendHtml.slice(leedsAt, leedsEnd);
+if (!leedsBlock.includes("Ipswich")) throw new Error("Leeds block missed Ipswich");
+if (!leedsBlock.includes("Most likely result Home <span class=\"nums\">(65%)</span>")) {
+  throw new Error("Leeds sentence is not 65%");
+}
+if (!leedsBlock.includes("width:65%") || !leedsBlock.includes("H 65 / D 21 / A 15")) {
+  throw new Error("Leeds bar does not use 65, 21, 15");
+}
+if (/<span class="seg [^"]*">\d/.test(leedsBlock)) throw new Error("a digit is inside the Leeds bar");
 console.log(`as of ${new Date(nowMs).toISOString()}`);
 console.log(`weekend matches ${weekendDays.reduce((n, day) => n + day.matches.length, 0)}`);
 for (const path of written) console.log(path);

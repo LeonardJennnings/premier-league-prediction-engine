@@ -18,6 +18,7 @@ import {
   sampleAllowed,
   visibleUpcoming,
 } from "../src/lib/ledger.ts";
+import { pctWidths } from "../src/lib/metrics.ts";
 import { cellsForMatch } from "../src/lib/score-table.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -109,6 +110,30 @@ const forestGrade = gradeMatch(forest);
 assert(forestGrade.actualText === "3-2", "Forest v Chelsea finished 3-2");
 assert(forestGrade.scoreText === "1-1", "Forest stored score is 1-1");
 assert(forestGrade.exact === "miss", "Forest stored score was not the result");
+
+const chelsea = upcomingMatches.find((match) => match.home_team === "Chelsea" && match.away_team === "Liverpool");
+const chelseaGrade = chelsea ? gradeMatch(chelsea, cellsForMatch(chelsea)) : null;
+assert(
+  chelseaGrade?.closeCall?.map((row) => `${row.name} ${row.pct}`).join(" and ") === "Home 37% and Away 38%",
+  "Chelsea prints both probabilities",
+);
+assert(chelseaGrade?.resultScoreText == null && chelseaGrade?.resultScoreLabel == null, "Chelsea does not pick the away score");
+assert(chelseaGrade?.scoreText === "1-1", "Chelsea stored score stays 1-1");
+assert(chelseaGrade?.disagree === false, "Chelsea does not call a most likely result");
+const arsenal = upcoming.matchdays
+  .flatMap((day) => day.matches)
+  .find((match) => match.home_team === "Brentford" && match.away_team === "Arsenal");
+const arsenalGrade = arsenal ? gradeMatch(arsenal, cellsForMatch(arsenal)) : null;
+assert(
+  arsenalGrade?.closeCall?.map((row) => `${row.name} ${row.pct}`).join(" and ") === "Home 36% and Away 36%",
+  "Brentford prints both sides at 36%",
+);
+assert(arsenalGrade?.resultScoreLabel == null, "Brentford does not pick a score on the rounding");
+const leeds = upcomingMatches.find((match) => match.home_team === "Leeds" && match.away_team === "Ipswich");
+const leedsGrade = leeds ? gradeMatch(leeds, cellsForMatch(leeds)) : null;
+const leedsBar = leeds ? pctWidths({ home: leeds.p_home, draw: leeds.p_draw, away: leeds.p_away }) : null;
+assert(leedsGrade?.closeCall == null && leedsGrade?.resultPct === "65%", "Leeds still names Home at 65%");
+assert(leedsBar?.home === 65 && leedsBar.draw === 21 && leedsBar.away === 15, "Leeds bar uses 65, 21, 15");
 
 const tottenham = upcomingMatches.find((match) => match.home_team === "Tottenham" && match.away_team === "Fulham");
 const spurs = tottenham ? gradeMatch(tottenham, cellsForMatch(tottenham)) : null;
@@ -319,6 +344,22 @@ if (fs.existsSync(distIndex)) {
   assert(resultAt >= 0 && homeScoreAt > resultAt, "Tottenham shows Home before the home score");
   assert(storedAt > homeScoreAt && spursText.includes("1-1"), "Tottenham keeps 1-1 visible as the stored score");
   assert(spursText.includes("are not the same outcome"), "Tottenham says the stored score disagrees");
+  const chelseaText = fixtureSlice(html, "Chelsea", "Liverpool");
+  const chelseaEnd = chelseaText.indexOf("Man United");
+  const chelseaOnly = chelseaEnd > 0 ? chelseaText.slice(0, chelseaEnd) : chelseaText;
+  assert(chelseaOnly.includes("37%") && chelseaOnly.includes("38%"), "Chelsea prints 37% and 38%");
+  assert(!chelseaOnly.includes("Most likely result"), "Chelsea does not say most likely result");
+  assert(!chelseaOnly.includes("Most likely away score"), "Chelsea does not pick the away score");
+  assert(chelseaOnly.includes("1-1"), "Chelsea keeps the stored 1-1");
+  const leedsText = fixtureSlice(html, "Leeds", "Ipswich");
+  assert(leedsText.includes("Most likely result") && leedsText.includes("65%"), "Leeds sentence is 65%");
+  assert(leedsText.includes("H 65 / D 21 / A 15"), "Leeds readout uses the same 65, 21, 15");
+  const homeRaw = fs.readFileSync(distIndex, "utf8");
+  const leedsAt = homeRaw.indexOf("Leeds");
+  const leedsEnd = homeRaw.indexOf("<article", leedsAt);
+  const leedsRaw = homeRaw.slice(leedsAt, leedsEnd === -1 ? leedsAt + 4000 : leedsEnd);
+  assert(leedsRaw.includes("width:65%") && leedsRaw.includes("width:21%") && leedsRaw.includes("width:15%"), "Leeds home slice is 65 wide");
+  assert(!leedsRaw.includes("width:64%"), "Leeds does not hand a point away from 65");
   assert(!html.includes("sample-local"), "production home has no sample rows");
   assert(!html.includes("127.0.0.1"), "production home does not call localhost");
   const pastPath = path.join(root, "dist/past/index.html");
@@ -364,6 +405,12 @@ if (fs.existsSync(distIndex)) {
   assert(!matchRow.includes("transition") && !matchRow.includes("@keyframes"), "the score and the fixture row do not animate");
   const strip = fs.readFileSync(path.join(root, "src/components/ProbabilityStrip.astro"), "utf8");
   assert(!strip.includes("@keyframes") && !strip.includes("animation:"), "probabilities do not animate");
+  assert(!strip.includes(".model-bar .seg"), "the home slice is not model green");
+  assert(!strip.includes(">= 12"), "the segment does not carry its own digit");
+  const slateCss = fs.readFileSync(path.join(root, "src/styles/match-slate.css"), "utf8");
+  assert(!slateCss.includes(".model-bar .seg"), "the slate bar is not model green");
+  const liveStrip = fs.readFileSync(path.join(root, "src/components/LiveWeekend.tsx"), "utf8");
+  assert(!liveStrip.includes(">= 12"), "the live strip does not print a digit in the segment");
   const howPath = path.join(root, "dist/how-it-works/index.html");
   const howHtml = fs.readFileSync(howPath, "utf8");
   const howText = visibleText(howPath, howHtml);
