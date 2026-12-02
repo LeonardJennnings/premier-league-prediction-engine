@@ -86,9 +86,19 @@ function statusLabel(status: string): string {
         <span class="detail">
           Model {formatNat(card.book_comparison.model_log_loss)}, closing book {formatNat(card.book_comparison.closing_book_log_loss)}.
           {range && range.length === 2
-            ? ` Range ${formatNat(range[0])} to ${formatNat(range[1])}.`
+            ? ` 95% range ${formatNat(range[0])} to ${formatNat(range[1])}${
+                range[0] <= 0 && range[1] >= 0 ? ", and the range includes zero" : ""
+              }.`
             : " No range until there are two matches."}
-          {" "}Opening prices are not on this scorecard yet. League averages are not on this scorecard yet.
+          {card.book_comparison.match_count < 1140
+            ? ` This ${card.book_comparison.match_count}-match gap is descriptive.${
+                card.book_comparison.match_count < 380
+                  ? " A range on fewer than 380 settled matches is descriptive."
+                  : ""
+              }`
+            : ""}
+          {" "}Those closing lines were captured after kickoff from the season file.
+          Opening prices are not on this scorecard yet. League averages are not on this scorecard yet.
         </span>
       </li>
       <li>

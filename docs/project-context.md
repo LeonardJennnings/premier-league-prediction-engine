@@ -8,7 +8,7 @@ A public Premier League prediction project: a free, model-first weekend slate wi
 
 Methodological inspiration: probability estimation versus the market, with humility about variance (the same family of thinking often associated with quantitative sports modelling work such as Bill Benter’s).
 
-**Primary audience for these docs:** engineers and hiring managers reviewing the repository. The live product is secondary until a public surface ships. Build detail for the current window lives in [`prd.md`](prd.md).
+**Primary audience for these docs:** engineers and hiring managers reviewing the repository. The public site has shipped. It is Astro, under `web/`. The weekend slate is the committed ledger. Published home, draw, and away on a `-grid` row are the plain sum of the score table, not a calibrated 1X2. Beating the closing book is a bar, and it has not been met. Build detail lives in [`prd.md`](prd.md).
 
 ## Goals by horizon
 
@@ -28,7 +28,7 @@ If priorities collide in the current window: shipping a trustworthy eval + publi
 
 ## Product shape
 
-**Free core.** Bookmaker affiliates are a later product note for UK/Ireland when geography and programs allow — not part of the current build. Live odds and deeper value tooling can wait; v1 uses free/historical odds for backtests.
+**Free core.** Bookmaker affiliates are a later product note for UK/Ireland when geography and programs allow. They are not part of the current build. Live odds and a deeper book comparison can wait. This version uses free and historical odds.
 
 **Core outputs (current window):**
 
@@ -45,7 +45,7 @@ If priorities collide in the current window: shipping a trustworthy eval + publi
 - Python engine is the source of truth
 - Predictions are precomputed on a schedule
 - A thin API serves stored rows
-- Next.js is the public UI (Streamlit remains a lab surface)
+- Astro is the public UI (Streamlit remains a lab surface)
 - The model does not run in the browser
 
 **Current-window done definition:** engine + API + thin UI with weekend page, past scorecard, and how-it-works; markets include 1X2 plus BTTS and O/U 2.5. Ship bar detail in [`prd.md`](prd.md).
@@ -56,7 +56,7 @@ If priorities collide in the current window: shipping a trustworthy eval + publi
 - Brand: “Premier League Prediction Engine” until a consumer brand is needed
 - Geography: build product and traffic first; UK/Ireland affiliates later if warranted
 - Odds: historical/free for backtests first; live odds later
-- Quality order: calibration → 1X2 quality → BTTS/O/U coverage → value vs book → ACCAs after singles
+- Quality order: a measured calibration, then 1X2 quality, then BTTS and O/U coverage, then a lower log loss than the book. Published rows are not a calibrated 1X2. Beating the closing book is a bar, and it has not been met. Accumulators stay later, after a singles record exists.
 
 ## Documentation map
 
@@ -69,12 +69,12 @@ If priorities collide in the current window: shipping a trustworthy eval + publi
 
 Detail and epics: [`prd.md`](prd.md).
 
-- Lab-honest calibrated weekend probabilities; model and book shown side by side; no tipster/ACCA product
-- Evaluation: walk-forward + calibration plots; beating the book is stretch, not a ship blocker
+- Lab-honest weekend probabilities. The model and the book are shown side by side. Published home, draw, and away are not a calibrated 1X2. No picks and no accumulators.
+- Evaluation: walk-forward and calibration plots. Beating the closing book is a bar, and it has not been met. It is not a ship blocker.
 - Fixtures: football-data.org free API; predictions saved once — past weekends never silently rewrite history
 - Markets: 1X2 and BTTS + O/U 2.5 (prefer scoreline-grid derivation)
 - Site: weekend page + past scorecard + how-it-works; affiliates off
-- Architecture: Python precompute → store → thin API → Next.js; Streamlit lab only
+- Architecture: Python precompute → store → thin API → Astro; Streamlit lab only
 
 ## Decisions for the weekly ledger (25 Nov 2026)
 
