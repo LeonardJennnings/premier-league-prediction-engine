@@ -15,8 +15,9 @@
   }
   body { font-family: var(--font-sans); color: var(--ink); background: radial-gradient(ellipse 90% 50% at 50% -10%, #ddd8ce 0%, transparent 55%), linear-gradient(180deg, #e4e0d6 0%, var(--paper) 28%, #ebe8e1 100%); }
   .wrap { max-width: 1128px; margin: 28px auto 64px; padding: 28px 32px 36px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 0 rgba(22, 22, 22, 0.04); }
-  .match { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 8px 28px; padding: 18px 0 20px; border-top: 1px solid var(--line-soft); }
+  .match { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 8px 28px; padding: 22px 0 24px; border-top: 1px solid var(--line-soft); }
   .match:last-child { border-bottom: 1px solid var(--line-soft); }
+  .fixture h3 { margin: 0; }
   .fixture time { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 1rem; }
   .model-bar .seg.home { background: var(--model); }
   .model-bar .seg.draw { background: color-mix(in srgb, var(--model) 45%, #c8d9cf); color: var(--ink); }
@@ -50,12 +51,32 @@
   .vs { font-weight: 500; }
   .chip { display: inline-flex; width: 36px; height: 20px; overflow: hidden; gap: 1px; border: 1px solid var(--ink); border-radius: 2px; background: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); flex: 0 0 auto; transform-origin: center; animation: chip-pulse 0.9s ease both; animation-delay: var(--d, 0s); }
   .chip i { display: block; flex: 1 1 0; min-width: 0; }
-  .fixture h3, .rail h3, .fix { font-size: 1.28rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
-  .forecast .score { margin: 0; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .fixture h3, .fix { font-size: 1.28rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+  .forecast .score { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .forecast .score .nums { font-size: 1.3rem; font-weight: 500; }
+  .forecast .score.under { margin-top: 8px; font-size: 1.15rem; font-weight: 600; }
+  .forecast .score.under .nums { font-size: 1.05rem; }
+  .forecast .score.missing { font-size: 1.28rem; line-height: 1.25; }
+  .actual-line { margin: 0 0 8px; font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .xg, .actual { font-variant-numeric: tabular-nums; }
-  .xg, .result-line, .recon { margin: 6px 0 0; font-size: 1.05rem; line-height: 1.4; }
-  .xg { font-weight: 600; }
-  .note, .disagree, .markets, .blend { margin: 6px 0 0; font-size: 1.02rem; line-height: 1.45; color: var(--ink-soft); }
+  .result-line { margin: 8px 0 0; font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
+  .result-line.hero { margin: 0; font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+  .result-line.hero .nums { font-size: 1.35rem; font-weight: 500; }
+  .xg { margin: 8px 0 0; font-size: 1.05rem; font-weight: 500; line-height: 1.4; }
+  .recon { margin: 10px 0 0; font-size: 1rem; font-weight: 400; line-height: 1.4; color: var(--ink-soft); }
+  .note, .disagree, .markets, .blend, .source, .quiet { margin: 6px 0 0; font-size: 1rem; line-height: 1.45; color: var(--ink-soft); }
+  .method-fact { margin: 0 0 12px; max-width: 16em; font-size: 2.05rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+  .method-next { margin: 0 0 32px; max-width: 22em; font-size: 1.45rem; font-weight: 600; line-height: 1.3; }
+  .record { margin: 0 0 20px; }
+  .record .fact { margin: 0 0 12px; max-width: 22em; font-size: 1.55rem; font-weight: 600; line-height: 1.3; }
+  .record .gap-num { margin: 0; font-size: 2.75rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .record .gap-name { margin: 8px 0 12px; font-size: 1.25rem; font-weight: 600; }
+  .record p { max-width: 40em; margin: 0 0 8px; font-size: 1.05rem; }
+  .quiet-record { margin: 0 0 36px; }
+  .quiet-record p, .caption, .back { max-width: 40em; margin: 0 0 8px; color: var(--ink-soft); font-size: 1rem; line-height: 1.45; }
+  .back { margin-bottom: 20px; }
+  .back a { border-bottom: 1px solid var(--line); }
+  .slide h2.section { margin-bottom: 8px; color: var(--ink); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; text-transform: none; }
   .strip-row { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin-top: 8px; }
   .strip-label { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
   .strip-label.model { color: var(--model); }
@@ -65,7 +86,7 @@
   .hd-a { min-width: 11em; color: var(--ink-soft); font-size: 0.95rem; text-align: right; white-space: nowrap; }
   .no-book, .empty-copy { margin: 8px 0 0; color: var(--ink-soft); font-size: 1rem; }
   .outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 10px; margin: 12px 0 0; font-size: 1.05rem; }
-  .actual { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
+  .actual { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
   .calls { color: var(--ink-soft); }
   .stamp { display: inline-block; padding: 3px 8px; border: 1px solid var(--line); border-radius: 2px; color: var(--ink-soft); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
   .num { display: block; margin-bottom: 4px; font-size: 1.65rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; color: var(--ink); }
@@ -83,6 +104,7 @@
   .peek span { display: block; max-width: 16em; margin-top: 6px; color: var(--ink-soft); font-family: var(--font-sans); font-size: 1.02rem; line-height: 1.35; }
   .slide { max-width: 38em; margin-bottom: 28px; }
   .slide p, .slide li { margin: 0 0 10px; font-size: 1.08rem; line-height: 1.5; }
+  .slide p.quiet { color: var(--ink-soft); font-size: 1rem; }
   .slide ul { margin: 0; padding-left: 1.2em; }
   .flow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 8px; font-size: 1.12rem; font-weight: 600; animation: settle 0.6s ease-out 1; }
   .arrow, .flow-note { color: var(--ink-soft); font-weight: 400; }
@@ -111,7 +133,7 @@
     </header>
     <div class="rule" aria-hidden="true"></div>
     <main>
-<p class="lead still">How the weekend numbers are made.<span class="sub">Data, a goals model, walk-forward checks, and a book column when a line exists.</span></p><section class="peeks still" aria-label="Counted peeks"><p class="peek"><strong class="nums">0.214</strong><span>mean Brier (1X2), 21 matches</span></p><p class="peek"><strong class="nums">11 of 21</strong><span>most likely results that happened</span></p></section><section class="slide still" aria-labelledby="s1"><h2 class="section" id="s1">What you are looking at</h2><p>Weekend probabilities for Premier League matches: home, draw, and away, with the book as a peer column. This is a public lab ledger, not a tip sheet.</p></section><section class="slide still" aria-labelledby="s2"><h2 class="section" id="s2">Data</h2><p>Historical results and closing odds come from football-data.co.uk. Upcoming fixtures come from football-data.org. When that free book file has no Premier League rows, the book column stays empty.</p></section><section class="slide still" aria-labelledby="s3"><h2 class="section" id="s3">Goals model, then a scoreline grid</h2><p>A goals model produces a scoreline grid. Home, draw, and away are the sums of that table. Both teams to score, and over / under 2.5, are other sums of the same table. Those lines sit under the match. The most likely score is the cell with the largest probability, printed with that probability, beside expected goals. The most likely result is the largest of home, draw, and away. The two can disagree.</p></section><section class="slide still" aria-labelledby="s4"><h2 class="section" id="s4">Walk-forward</h2><p>Walk-forward means we train only on what was knowable before each week, then score the next week cold. Folds stay research truth. The public site shows calendar and weekend views of stored rows. A later fit leaves a match that already has a model line untouched.</p></section><section class="slide still" aria-labelledby="s5"><h2 class="section" id="s5">Calibration</h2><p>When we say about 40%, we aim for that outcome to happen about that often over many matches. Reliability curves and outcome-bucket tables teach that. Rows whose version ends in -grid take home, draw, and away from the score table itself. The separate home, draw, and away calibration is not applied to those rows. Matchday 11, published on 17 Nov 2026, keeps the probabilities from that day. It has no predicted score, because none was stored then.</p></section><section class="slide still" aria-labelledby="s6"><h2 class="section" id="s6">Model vs book</h2><p>Book percentages are de-vigged implied probabilities, so home, draw, and away sit on the same scale as the model. Book over / under 2.5 sits beside the model line when a price is present. Book both teams to score stays off until a source exists.</p></section><section class="slide claims still" aria-labelledby="s7"><h2 class="section" id="s7">What we do not claim</h2><ul><li>There is no affiliate link, and no control that asks anyone to act.</li><li>Beating the closing book is not required to ship.</li><li>Entertainment and probability literacy only. It is not financial advice.</li><li>A published row whose version ends in -grid is the plain sum of the score table.</li><li>The closing book has not been beaten.</li></ul></section><section class="slide diagram" aria-labelledby="s8"><h2 class="section" id="s8">One diagram</h2><p class="flow" role="img" aria-label="Data to publish flow"><span>Data</span><span class="arrow" aria-hidden="true">→</span><span>Goals model</span><span class="arrow" aria-hidden="true">→</span><span>Grid to markets</span><span class="arrow" aria-hidden="true">→</span><span>Publish once</span></p><p class="flow-note">Ledger in git. The browser never fits the model.</p></section><details class="depth still"><summary>Optional depth</summary><div class="depth-body"><p>De-vig means removing the bookmaker margin so home, draw, and away sum to 100% and can sit next to the model.</p><p>Brier is how close the probability forecasts were to the outcomes. Lower is closer. Log loss is a related proper score. It penalises a confident wrong call more sharply.</p></div></details>
+<p class="method-fact">How the weekend numbers are made.</p><p class="method-next">The closing book has not been beaten.</p><section class="slide still" aria-labelledby="s1"><h2 class="section" id="s1">What you are looking at</h2><p class="">Weekend probabilities for Premier League matches: home, draw, and away, with the book beside the model when a line exists.</p><p class="">This is a public lab ledger, not a tip sheet.</p></section><section class="slide still" aria-labelledby="s2"><h2 class="section" id="s2">Data</h2><p class="">Historical results and closing odds come from football-data.co.uk. Upcoming fixtures come from football-data.org.</p><p class="">When that free book file has no Premier League rows, the book column stays empty.</p></section><section class="slide still" aria-labelledby="s3"><h2 class="section" id="s3">Goals model</h2><p class="">A goals model produces a scoreline grid. Home, draw, and away are the sums of that table.</p><p class="">The most likely score is the cell with the largest probability. The most likely result is the largest of home, draw, and away. The two can disagree.</p><p class="">Both teams to score, and over and under 2.5, are other sums of the same table.</p><p class="quiet">Matchday 11, published on 17 Nov 2026, keeps the probabilities from that day. It has no predicted score, because none was stored then.</p></section><section class="slide still" aria-labelledby="s4"><h2 class="section" id="s4">Walk-forward</h2><p class="">Training uses only what was knowable before each week. The next week is scored cold.</p><p class="">Publish writes a row once. The ledger is in git. The browser never fits the model.</p></section><section class="slide still" aria-labelledby="s5"><h2 class="section" id="s5">Calibration</h2><p class="">When the page says about 40%, that outcome should happen about that often over many matches.</p><p class="">The separate home, draw, and away calibration is not applied to rows taken from the score table.</p></section><section class="slide still" aria-labelledby="s6"><h2 class="section" id="s6">Model and the book</h2><p class="">De-vig means the bookmaker margin is removed, so home, draw, and away sum to 100% and sit on the same scale as the model.</p></section><section class="slide claims still" aria-labelledby="s7"><h2 class="section" id="s7">What we do not claim</h2><ul><li>There are no sure things, bankers, or accumulator theatre.</li><li>There is no affiliate link and no control that asks anyone to act.</li><li>Beating the closing book is not required to ship.</li><li>Entertainment and probability literacy only. Not financial advice.</li></ul></section><section class="slide diagram" aria-label="Data to publish flow"><p class="flow" role="img" aria-label="Data, goals model, grid to markets, publish once"><span>Data</span><span class="arrow" aria-hidden="true">→</span><span>Goals model</span><span class="arrow" aria-hidden="true">→</span><span>Grid to markets</span><span class="arrow" aria-hidden="true">→</span><span>Publish once</span></p><p class="flow-note">Ledger in git. The browser never fits the model.</p></section><p class="caption">Mean Brier, home, draw, or away, 0.214.</p><p class="caption">Correct result 11 of 21.</p>
     </main>
     <footer>Entertainment and probability literacy only. Not financial advice. Affiliates off.</footer>
   </div>

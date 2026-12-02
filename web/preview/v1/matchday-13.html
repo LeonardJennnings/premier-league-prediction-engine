@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Matchday 13 — Premier League Prediction Engine</title>
+  <link rel="stylesheet" href="../fonts/fonts.css" />
+  <style>
+:root {
+    --paper: #f3f1ec; --paper-2: #ebe7df; --ink: #161616; --ink-soft: #5a5a55;
+    --line: #cfc9bc; --line-soft: #ddd7cb; --model: #1f6b4a;
+    --font-sans: "IBM Plex Sans", "Noto Sans", sans-serif;
+    --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
+    color-scheme: light;
+  }
+  body { font-family: var(--font-sans); color: var(--ink); background: radial-gradient(ellipse 90% 50% at 50% -10%, #ddd8ce 0%, transparent 55%), linear-gradient(180deg, #e4e0d6 0%, var(--paper) 28%, #ebe8e1 100%); }
+  .wrap { max-width: 1128px; margin: 28px auto 64px; padding: 28px 32px 36px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 0 rgba(22, 22, 22, 0.04); }
+  .match { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 8px 28px; padding: 22px 0 24px; border-top: 1px solid var(--line-soft); }
+  .match:last-child { border-bottom: 1px solid var(--line-soft); }
+  .fixture h3 { margin: 0; }
+  .fixture time { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 1rem; }
+  .model-bar .seg.home { background: var(--model); }
+  .model-bar .seg.draw { background: color-mix(in srgb, var(--model) 45%, #c8d9cf); color: var(--ink); }
+  .model-bar .seg.away { background: color-mix(in srgb, var(--model) 70%, #1a1a18); }
+  .book-bar .seg.home { background: #3a3936; }
+  .book-bar .seg.draw { background: #b8b3a8; color: var(--ink); }
+  .book-bar .seg.away { background: #7a756c; }
+  
+  * { box-sizing: border-box; }
+  html { font-size: 112.5%; }
+  body { margin: 0; min-width: 1100px; line-height: 1.45; }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible { outline: 2px solid var(--model); outline-offset: 2px; }
+  .nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .end { display: flex; flex-direction: column; align-items: flex-end; }
+  .preview-mark { margin: 0; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+  h1 span { display: block; margin-top: 6px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  nav { font-size: 1.05rem; white-space: nowrap; }
+  nav a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 1px solid transparent; }
+  nav a[aria-current="page"] { border-bottom-color: var(--ink); font-weight: 600; }
+  .sep { color: var(--ink-soft); }
+  .rule { height: 1px; margin: 0 0 20px; background: var(--line); transform-origin: left center; animation: draw 0.8s ease-out 1; }
+  .lead { max-width: 38em; margin: 0 0 28px; font-size: 1.08rem; line-height: 1.45; }
+  .lead .sub { display: block; margin-top: 10px; color: var(--ink-soft); font-size: 1rem; }
+  h2.section { margin: 0 0 14px; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  h2.section a { border-bottom: none; }
+  .count { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
+  .club { display: inline-flex; align-items: center; gap: 8px; }
+  .vs { font-weight: 500; }
+  .chip { display: inline-flex; width: 36px; height: 20px; overflow: hidden; gap: 1px; border: 1px solid var(--ink); border-radius: 2px; background: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); flex: 0 0 auto; transform-origin: center; animation: chip-pulse 0.9s ease both; animation-delay: var(--d, 0s); }
+  .chip i { display: block; flex: 1 1 0; min-width: 0; }
+  .fixture h3, .fix { font-size: 1.28rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+  .forecast .score { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .forecast .score .nums { font-size: 1.3rem; font-weight: 500; }
+  .forecast .score.under { margin-top: 8px; font-size: 1.15rem; font-weight: 600; }
+  .forecast .score.under .nums { font-size: 1.05rem; }
+  .forecast .score.missing { font-size: 1.28rem; line-height: 1.25; }
+  .actual-line { margin: 0 0 8px; font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .xg, .actual { font-variant-numeric: tabular-nums; }
+  .result-line { margin: 8px 0 0; font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
+  .result-line.hero { margin: 0; font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+  .result-line.hero .nums { font-size: 1.35rem; font-weight: 500; }
+  .xg { margin: 8px 0 0; font-size: 1.05rem; font-weight: 500; line-height: 1.4; }
+  .recon { margin: 10px 0 0; font-size: 1rem; font-weight: 400; line-height: 1.4; color: var(--ink-soft); }
+  .note, .disagree, .markets, .blend, .source, .quiet { margin: 6px 0 0; font-size: 1rem; line-height: 1.45; color: var(--ink-soft); }
+  .method-fact { margin: 0 0 12px; max-width: 16em; font-size: 2.05rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+  .method-next { margin: 0 0 32px; max-width: 22em; font-size: 1.45rem; font-weight: 600; line-height: 1.3; }
+  .record { margin: 0 0 20px; }
+  .record .fact { margin: 0 0 12px; max-width: 22em; font-size: 1.55rem; font-weight: 600; line-height: 1.3; }
+  .record .gap-num { margin: 0; font-size: 2.75rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .record .gap-name { margin: 8px 0 12px; font-size: 1.25rem; font-weight: 600; }
+  .record p { max-width: 40em; margin: 0 0 8px; font-size: 1.05rem; }
+  .quiet-record { margin: 0 0 36px; }
+  .quiet-record p, .caption, .back { max-width: 40em; margin: 0 0 8px; color: var(--ink-soft); font-size: 1rem; line-height: 1.45; }
+  .back { margin-bottom: 20px; }
+  .back a { border-bottom: 1px solid var(--line); }
+  .slide h2.section { margin-bottom: 8px; color: var(--ink); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; text-transform: none; }
+  .strip-row { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin-top: 8px; }
+  .strip-label { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .strip-label.model { color: var(--model); }
+  .bar { display: flex; height: 1.7rem; overflow: hidden; border-radius: 2px; background: var(--paper-2); }
+  .model-bar { outline: 1px solid color-mix(in srgb, var(--model) 35%, transparent); }
+  .seg { display: flex; align-items: center; justify-content: center; min-width: 0; color: #f7f5f0; font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .hd-a { min-width: 11em; color: var(--ink-soft); font-size: 0.95rem; text-align: right; white-space: nowrap; }
+  .no-book, .empty-copy { margin: 8px 0 0; color: var(--ink-soft); font-size: 1rem; }
+  .outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 10px; margin: 12px 0 0; font-size: 1.05rem; }
+  .actual { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+  .calls { color: var(--ink-soft); }
+  .stamp { display: inline-block; padding: 3px 8px; border: 1px solid var(--line); border-radius: 2px; color: var(--ink-soft); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  .num { display: block; margin-bottom: 4px; font-size: 1.65rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; color: var(--ink); }
+  .detail { display: block; margin-top: 6px; color: var(--ink-soft); font-size: 1rem; line-height: 1.45; }
+  .explain { max-width: 40em; margin: 0 0 16px; font-size: 1.05rem; line-height: 1.45; }
+  .count-row, .tiles { display: grid; gap: 4px 20px; margin: 0 0 32px; padding: 0; list-style: none; }
+  .count-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .count-row li, .tiles li { padding: 12px 0 10px; border-top: 1px solid var(--line-soft); font-size: 1.05rem; line-height: 1.4; }
+  .slate { margin-bottom: 28px; }
+  footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 1rem; }
+  .peeks { display: flex; flex-wrap: wrap; gap: 20px 36px; margin: 0 0 32px; }
+  .peek { margin: 0; }
+  .peek strong { display: block; color: var(--ink); font-size: 1.85rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+  .peek span { display: block; max-width: 16em; margin-top: 6px; color: var(--ink-soft); font-family: var(--font-sans); font-size: 1.02rem; line-height: 1.35; }
+  .slide { max-width: 38em; margin-bottom: 28px; }
+  .slide p, .slide li { margin: 0 0 10px; font-size: 1.08rem; line-height: 1.5; }
+  .slide p.quiet { color: var(--ink-soft); font-size: 1rem; }
+  .slide ul { margin: 0; padding-left: 1.2em; }
+  .flow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 8px; font-size: 1.12rem; font-weight: 600; animation: settle 0.6s ease-out 1; }
+  .arrow, .flow-note { color: var(--ink-soft); font-weight: 400; }
+  .flow-note { margin: 0; font-size: 1.05rem; }
+  .depth { max-width: 38em; margin-top: 12px; }
+  .depth summary { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper-2); font-size: 1rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; }
+  .depth-body { margin-top: 8px; padding: 12px; border: 1px solid var(--line-soft); border-radius: 3px; color: var(--ink-soft); font-size: 1.05rem; line-height: 1.5; }
+  .empty { color: var(--ink-soft); font-size: 1.02rem; }
+  @keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes chip-pulse { 0%, 100% { transform: none; } 45% { transform: scale(1.16, 1.4); } 72% { transform: scale(0.96, 0.88); } }
+  @keyframes settle { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1>Premier League Prediction Engine<span>Public lab ledger</span></h1>
+      <div class="end">
+        <p class="preview-mark">Preview 1</p>
+        <nav aria-label="Primary"><a href="weekend.html">Weekend</a><span class="sep"> / </span><a href="past.html" aria-current="page">Past</a><span class="sep"> / </span><a href="how-it-works.html">Method</a></nav>
+      </div>
+    </header>
+    <div class="rule" aria-hidden="true"></div>
+    <main>
+<p class="lead still">Matchday 13, predicted against actual.<span class="sub">5 matches. A Monday game stays with this round.</span></p><p class="back"><a href="past.html">All matchdays</a></p><section class="slate"><div class="matches"><article class="match"><div class="fixture"><h3><span class="club"><span class="chip" style="--d:0s" aria-hidden="true"><i style="background:#6cb4ee"></i></span>Coventry</span> <span class="vs">vs</span> <span class="club"><span class="chip" style="--d:0.22s" aria-hidden="true"><i style="background:#3a5aab"></i><i style="background:#f7f4ee"></i></span>Ipswich</span></h3><time class="nums" datetime="2026-12-01T20:00:00Z">Tue 1 Dec, 20:00</time></div><div class="body"><div class="forecast"><p class="actual-line">Actual 2-0</p><p class="score under">Most likely score 2-1 <span class="nums">(9%)</span></p><p class="result-line">Most likely result Home <span class="nums">(51%)</span></p><p class="xg">Expected goals 2.25 home, 1.63 away</p></div><div class="strip-row"><span class="strip-label model">Model</span><div class="bar model-bar" role="img" aria-label="Model 52 home, 21 draw, 27 away"><span class="seg home" style="width:52%">52</span><span class="seg draw" style="width:21%">21</span><span class="seg away" style="width:27%">27</span></div><span class="hd-a nums">H 52 / D 21 / A 27</span></div><div class="strip-row"><span class="strip-label book">Book</span><div class="bar book-bar" role="img" aria-label="Book 38 home, 27 draw, 35 away"><span class="seg home" style="width:38%">38</span><span class="seg draw" style="width:27%">27</span><span class="seg away" style="width:35%">35</span></div><span class="hd-a nums">H 38 / D 27 / A 35</span></div><p class="blend">Model plus market <span class="nums">H 40% / D 25% / A 35%</span>. This line uses the price available before kickoff. The line above is the pure model.</p><p class="markets nums">Both teams to score 72% / Over 2.5 goals 74% / Book over 2.5 goals 55%</p><p class="source">football-data.co.uk fixtures.csv (B365)</p><p class="quiet">Settled</p><p class="quiet">Result hit</p><p class="quiet">Exact score miss</p></div></article><article class="match"><div class="fixture"><h3><span class="club"><span class="chip" style="--d:0s" aria-hidden="true"><i style="background:#c8102e"></i></span>Liverpool</span> <span class="vs">vs</span> <span class="club"><span class="chip" style="--d:0.22s" aria-hidden="true"><i style="background:#eb172b"></i><i style="background:#f7f4ee"></i></span>Sunderland</span></h3><time class="nums" datetime="2026-12-02T19:30:00Z">Wed 2 Dec, 19:30</time></div><div class="body"><div class="forecast"><p class="score">Most likely score 1-1 <span class="nums">(12%)</span></p><p class="result-line">Most likely result Home <span class="nums">(56%)</span></p><p class="xg">Expected goals 1.76 home, 0.96 away</p><p class="disagree">The most likely score and the most likely result are not the same outcome.</p></div><div class="strip-row"><span class="strip-label model">Model</span><div class="bar model-bar" role="img" aria-label="Model 56 home, 24 draw, 20 away"><span class="seg home" style="width:56%">56</span><span class="seg draw" style="width:24%">24</span><span class="seg away" style="width:20%">20</span></div><span class="hd-a nums">H 56 / D 24 / A 20</span></div><div class="strip-row"><span class="strip-label book">Book</span><div class="bar book-bar" role="img" aria-label="Book 73 home, 17 draw, 10 away"><span class="seg home" style="width:73%">73</span><span class="seg draw" style="width:17%">17</span><span class="seg away" style="width:10%"></span></div><span class="hd-a nums">H 73 / D 17 / A 10</span></div><p class="blend">Model plus market <span class="nums">H 69% / D 18% / A 12%</span>. This line uses the price available before kickoff. The line above is the pure model.</p><p class="markets nums">Both teams to score 52% / Over 2.5 goals 51% / Book over 2.5 goals 60%</p><p class="source">football-data.co.uk fixtures.csv (B365)</p><p class="quiet">Pending</p><p class="quiet">No score yet</p></div></article><article class="match"><div class="fixture"><h3><span class="club"><span class="chip" style="--d:0s" aria-hidden="true"><i style="background:#f5a000"></i><i style="background:#1c1c1c"></i></span>Hull</span> <span class="vs">vs</span> <span class="club"><span class="chip" style="--d:0.22s" aria-hidden="true"><i style="background:#dd1a1a"></i></span>Nott&#39;m Forest</span></h3><time class="nums" datetime="2026-12-02T19:30:00Z">Wed 2 Dec, 19:30</time></div><div class="body"><div class="forecast"><p class="score">Most likely score 1-1 <span class="nums">(13%)</span></p><p class="result-line">Most likely result Away <span class="nums">(40%)</span></p><p class="xg">Expected goals 1.20 home, 1.36 away</p><p class="disagree">The most likely score and the most likely result are not the same outcome.</p></div><div class="strip-row"><span class="strip-label model">Model</span><div class="bar model-bar" role="img" aria-label="Model 32 home, 28 draw, 40 away"><span class="seg home" style="width:32%">32</span><span class="seg draw" style="width:28%">28</span><span class="seg away" style="width:40%">40</span></div><span class="hd-a nums">H 32 / D 28 / A 40</span></div><div class="strip-row"><span class="strip-label book">Book</span><div class="bar book-bar" role="img" aria-label="Book 24 home, 27 draw, 49 away"><span class="seg home" style="width:24%">24</span><span class="seg draw" style="width:27%">27</span><span class="seg away" style="width:49%">49</span></div><span class="hd-a nums">H 24 / D 27 / A 49</span></div><p class="blend">Model plus market <span class="nums">H 27% / D 26% / A 47%</span>. This line uses the price available before kickoff. The line above is the pure model.</p><p class="markets nums">Both teams to score 52% / Over 2.5 goals 47% / Book over 2.5 goals 50%</p><p class="source">football-data.co.uk fixtures.csv (B365)</p><p class="quiet">Pending</p><p class="quiet">No score yet</p></div></article><article class="match"><div class="fixture"><h3><span class="club"><span class="chip" style="--d:0s" aria-hidden="true"><i style="background:#034694"></i></span>Chelsea</span> <span class="vs">vs</span> <span class="club"><span class="chip" style="--d:0.22s" aria-hidden="true"><i style="background:#1b458f"></i><i style="background:#c4122e"></i></span>Crystal Palace</span></h3><time class="nums" datetime="2026-12-02T19:30:00Z">Wed 2 Dec, 19:30</time></div><div class="body"><div class="forecast"><p class="score">Most likely score 1-1 <span class="nums">(10%)</span></p><p class="result-line">Most likely result Home <span class="nums">(54%)</span></p><p class="xg">Expected goals 1.98 home, 1.24 away</p><p class="disagree">The most likely score and the most likely result are not the same outcome.</p></div><div class="strip-row"><span class="strip-label model">Model</span><div class="bar model-bar" role="img" aria-label="Model 54 home, 23 draw, 23 away"><span class="seg home" style="width:54%">54</span><span class="seg draw" style="width:23%">23</span><span class="seg away" style="width:23%">23</span></div><span class="hd-a nums">H 54 / D 23 / A 23</span></div><div class="strip-row"><span class="strip-label book">Book</span><div class="bar book-bar" role="img" aria-label="Book 60 home, 21 draw, 19 away"><span class="seg home" style="width:60%">60</span><span class="seg draw" style="width:21%">21</span><span class="seg away" style="width:19%">19</span></div><span class="hd-a nums">H 60 / D 21 / A 19</span></div><p class="blend">Model plus market <span class="nums">H 59% / D 21% / A 20%</span>. This line uses the price available before kickoff. The line above is the pure model.</p><p class="markets nums">Both teams to score 62% / Over 2.5 goals 62% / Book over 2.5 goals 64%</p><p class="source">football-data.co.uk fixtures.csv (B365)</p><p class="quiet">Pending</p><p class="quiet">No score yet</p></div></article><article class="match"><div class="fixture"><h3><span class="club"><span class="chip" style="--d:0s" aria-hidden="true"><i style="background:#6cabdd"></i></span>Man City</span> <span class="vs">vs</span> <span class="club"><span class="chip" style="--d:0.22s" aria-hidden="true"><i style="background:#f0c400"></i><i style="background:#f7f4ee"></i></span>Leeds</span></h3><time class="nums" datetime="2026-12-02T19:30:00Z">Wed 2 Dec, 19:30</time></div><div class="body"><div class="forecast"><p class="score">Most likely score 1-1 <span class="nums">(12%)</span></p><p class="result-line">Most likely result Home <span class="nums">(51%)</span></p><p class="xg">Expected goals 1.71 home, 1.10 away</p><p class="disagree">The most likely score and the most likely result are not the same outcome.</p></div><div class="strip-row"><span class="strip-label model">Model</span><div class="bar model-bar" role="img" aria-label="Model 51 home, 25 draw, 24 away"><span class="seg home" style="width:51%">51</span><span class="seg draw" style="width:25%">25</span><span class="seg away" style="width:24%">24</span></div><span class="hd-a nums">H 51 / D 25 / A 24</span></div><div class="strip-row"><span class="strip-label book">Book</span><div class="bar book-bar" role="img" aria-label="Book 58 home, 23 draw, 19 away"><span class="seg home" style="width:58%">58</span><span class="seg draw" style="width:23%">23</span><span class="seg away" style="width:19%">19</span></div><span class="hd-a nums">H 58 / D 23 / A 19</span></div><p class="blend">Model plus market <span class="nums">H 57% / D 22% / A 21%</span>. This line uses the price available before kickoff. The line above is the pure model.</p><p class="markets nums">Both teams to score 55% / Over 2.5 goals 53% / Book over 2.5 goals 60%</p><p class="source">football-data.co.uk fixtures.csv (B365)</p><p class="quiet">Pending</p><p class="quiet">No score yet</p></div></article></div></section>
+    </main>
+    <footer>Entertainment and probability literacy only. Not financial advice. Affiliates off.</footer>
+  </div>
+</body>
+</html>
