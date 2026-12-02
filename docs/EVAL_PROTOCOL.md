@@ -2,7 +2,7 @@
 
 How model quality is measured in this project, and why those choices were made.
 
-Product context: [`project-context.md`](project-context.md) · [`prd.md`](prd.md)  
+Product context: [`project-context.md`](project-context.md), [`prd.md`](prd.md)  
 Implementation design: [`specs/walkforward-eval.md`](specs/walkforward-eval.md)  
 Season-gate artefact notes: [`../results/EVAL_README.md`](../results/EVAL_README.md)
 
@@ -52,7 +52,7 @@ Outputs: `results/walkforward_summary.csv`, `results/walkforward_by_gameweek.csv
 
 **Opening vs closing book.** football-data.co.uk stores Bet365 pre-closing odds (`B365H/D/A`, `B365>2.5`) and closing odds (`B365CH/CD/CA`, `B365C>2.5`). Closing remains the harder skill benchmark and the default `bookmaker_implied` line. Opening is a separate comparator for the price that could have been seen at publish time. Do not mix the two when comparing lines. Closing over/under uses `B365C>2.5` or `AvgC>2.5` only. A pre-close total is not copied into the closing column, and it is not scored as `bookmaker_over_25`. Publish reads the non-closing columns on the upcoming file and does not substitute a closing price when those are blank.
 
-**Live record.** Two looks are written down before the settled ledger is used to judge the model: 380 settled matches, and 1,140 settled matches. Between those, a range on the site is descriptive. It is not a reason to change a setting or to declare a winner. The note is `docs/experiments/live-record-looks.md`. The ledger is not a tuning set.
+**Live record.** Two looks are written down before the settled ledger is used to judge the model: 380 settled matches, and 1,140 settled matches. A range on fewer than 380 settled matches is descriptive. Between those two looks, a range on the site is descriptive. It is not a reason to change a setting or to declare a winner. The note is `docs/experiments/live-record-looks.md`. The ledger is not a tuning set.
 
 **Comparators**
 
@@ -63,7 +63,7 @@ Outputs: `results/walkforward_summary.csv`, `results/walkforward_by_gameweek.csv
 | Dixon–Coles (raw) | Time-decayed Dixon–Coles 1X2 from the scoreline grid |
 | Dixon–Coles (calibrated) | Temperature-scaled 1X2; walk-forward only, after a prior-fold warm-start |
 | Elo | Rating comparator (1X2 only) |
-| Sklearn baseline | Logistic regression on pre-match features available at train time (**market-echo** when odds are features — not an independent edge claim) |
+| Sklearn baseline | Logistic regression on the de-vigged closing prices (`implied_home`, `implied_draw`, `implied_away`). Not a goals model |
 | Bookmaker implied | De-vigged Bet365 **closing** 1X2 (`B365CH/CD/CA`) |
 | Bookmaker opening | De-vigged Bet365 **pre-closing** 1X2 (`B365H/D/A`) when present |
 | Dixon–Coles + book blend | `dixon_coles_book_blend`: Benter log-odds fusion of raw DC with **closing** book; prior-fold OOS only |
@@ -76,7 +76,7 @@ Outputs: `results/walkforward_summary.csv`, `results/walkforward_by_gameweek.csv
 | Bookmaker O/U 2.5 open | Binary `bookmaker_over_25_open` when pre-closing totals exist |
 | DC + book O/U blend | Optional `dixon_coles_book_blend_over_25`: prior-fold log-odds blend of grid over vs closing book over |
 
-**Derived markets.** 1X2, both-teams-to-score, and over/under 2.5 are read from one renormalised Dixon–Coles scoreline grid (and the `predict_matches` helper). Publish and the weekend UI keep that grid spine. Lab-only specialised O/U lines (`poisson_total_*`, `totals_logistic_over_25`) are scored in walk-forward for research; they must not silently replace grid O/U without a new dual-labelled `model_version`. Temperature scaling is applied to 1X2 only on the product path; BTTS and grid O/U stay on the raw grid. BTTS is model-only until a reliable bookmaker series is on the historical feed.
+**Derived markets.** 1X2, both-teams-to-score, and over/under 2.5 are read from one renormalised Dixon–Coles scoreline grid (and the `predict_matches` helper). Publish and the weekend UI keep that grid spine. Lab-only specialised O/U lines (`poisson_total_*`, `totals_logistic_over_25`) are scored in walk-forward for research; they must not silently replace grid O/U without a new dual-labelled `model_version`. Published rows do not apply temperature scaling. Home, draw, and away on a `-grid` row are the plain sum of the score table, so that 1X2 is not calibrated. BTTS and grid O/U stay on the raw grid. The walk-forward calibrated 1X2 line is research only. BTTS is model-only until a reliable bookmaker series is on the historical feed.
 
 **Over/under and BTTS scoring.** Walk-forward publishes pooled binary metrics for `dixon_coles_over_25`, lab O/U comparators, and `dixon_coles_btts` every fold, plus `bookmaker_over_25` / `bookmaker_over_25_open` when the matching implied totals column is present. Each summary / by-gameweek row carries a `market` label (`1x2`, `over_under_25`, or `btts`). Missing over/under odds drop a row from that book comparison only.
 
@@ -119,7 +119,7 @@ A club with few matches is pulled toward a starting attack and defence. A club w
 
 Each scored round is fit only on earlier matches. The published fit keeps the previous penalty when the stop rule drops the change. The live record is not a tuning set.
 
-The run on 25 Nov 2026 kept strength 32. The committed `results/walkforward_*` tables were scored before that change, with the previous penalty. `results/THIN_DATA_PRIOR.md` is the measurement of the change. A later walk-forward run will score Dixon-Coles at strength 32. The model file already committed under `models/` is the previous fit. The next fit uses strength 32.
+The run on 25 Nov 2026 kept strength 32. The committed `results/walkforward_*` files are the pre-strength-32 measurement. They were scored with the previous penalty, and they were not regenerated after the strength changed. `results/THIN_DATA_PRIOR.md` is the measurement of the change. The weekend page is `dc-20261129-ba44c1f1` (public rows `dc-20261129-ba44c1f1-grid`) with strength 32 (`prior_kappa` 32). That file sets `publish_calibration` to `none`. An older artefact, `dc-20261123-e6a133cc`, is still under `models/` and does not store that strength. The walk-forward command now fits with the config default, which is 32, so a new run would not reproduce the committed tables.
 
 ### Score-table calibration (one scale, one correction)
 

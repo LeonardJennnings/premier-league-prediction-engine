@@ -60,9 +60,9 @@ flowchart LR
     DixonColes --> App
 ```
 
-Dixon–Coles is the product goals engine: one time-decayed scoreline grid feeds 1X2, BTTS, and over/under 2.5. Independent Poisson and Elo are 1X2 comparators; the sklearn baseline sits next to the bookmaker line.
+Dixon–Coles is the product goals engine: one time-decayed scoreline grid feeds 1X2, BTTS, and over/under 2.5. Independent Poisson and Elo are 1X2 comparators. The scikit-learn row is a logistic regression on the de-vigged closing prices, not a goals model.
 
-More detail: [docs/CASE_STUDY.md](docs/CASE_STUDY.md) · [docs/SCOPE.md](docs/SCOPE.md) · [docs/EVAL_PROTOCOL.md](docs/EVAL_PROTOCOL.md)
+More detail: [docs/CASE_STUDY.md](docs/CASE_STUDY.md), [docs/SCOPE.md](docs/SCOPE.md), [docs/EVAL_PROTOCOL.md](docs/EVAL_PROTOCOL.md)
 
 ## Project layout
 
@@ -189,9 +189,9 @@ Season mode writes `results/eval_results.csv`. Walk-forward writes `results/walk
 
 ## Results
 
-**Research source of truth is gameweek walk-forward** (`python -m src.evaluate --mode walkforward`), not the fixed season gate below. Prefer `results/walkforward_summary.csv` (pooled proper scores) and [`docs/EVAL_PROTOCOL.md`](docs/EVAL_PROTOCOL.md) for research claims. The `2526` table is a regression smoke check only.
+The comparison to quote is in [`results/WALKFORWARD.md`](results/WALKFORWARD.md), taken from `results/walkforward_paired.csv`. Dixon-Coles minus the closing 1X2 line is 0.0338 (95% range 0.0128 to 0.0606, 1,430 matches, 143 rounds). A positive difference means Dixon-Coles has the higher log loss. On the later seasons the same gap is 0.0513 (95% range -0.0021 to 0.1225, 490 matches, 49 rounds), and that range includes zero. Those committed `results/walkforward_*` files are the measurement from before strength 32. The weekend page is `dc-20261129` with strength 32, and those files were not regenerated for that fit. Beating the closing book would need the lower log loss, with the range excluding zero. That bar has not been met.
 
-Season-gate smoke check: train on seasons `2223` to `2425` (1,140 matches), test on `2526` (380 matches with closing odds). Lower log loss and Brier is better. This table is one season, not the research comparison. Gaps with a match count and a 95% range are in `results/walkforward_paired.csv`.
+The season table below is a smoke check only. Train on seasons `2223` to `2425` (1,140 matches), test on `2526` (380 matches with closing odds). Lower log loss and Brier is better. Do not quote this table as the research comparison.
 
 | Model | Log loss | Brier | Accuracy |
 |-------|----------|-------|----------|
@@ -199,10 +199,10 @@ Season-gate smoke check: train on seasons `2223` to `2425` (1,140 matches), test
 | Poisson | 1.034 | 0.208 | 47.6% |
 | Dixon-Coles | 1.039 | 0.208 | 47.1% |
 | Elo | 1.042 | 0.208 | 46.6% |
-| Sklearn baseline | 1.016 | 0.204 | 49.5% |
+| Logistic regression on the de-vigged closing prices | 1.016 | 0.204 | 49.5% |
 | Bookmaker implied | 1.013 | 0.203 | 49.7% |
 
-**Reading:** the Poisson away rate uses the average number of away goals. An earlier version used the blended home-and-away average, which made the away rate too high. On this smoke check the corrected Poisson line and Dixon-Coles sit next to each other. The sklearn baseline lands very close to the bookmaker row. Matching closing odds is hard, and a dramatic unexplained win would be more suspicious than useful. Full numbers live in `results/eval_results.csv`. The walk-forward scoreline table is in `results/WALKFORWARD.md`.
+**Reading:** the Poisson away rate uses the average number of away goals. An earlier version used the blended home-and-away average, which made the away rate too high. On this smoke check the corrected Poisson line and Dixon-Coles sit next to each other. The logistic regression is not a goals model. Its only features are the de-vigged closing prices, `implied_home`, `implied_draw`, and `implied_away`, so that row sits next to the bookmaker row. Full numbers for this one season live in `results/eval_results.csv`. The walk-forward comparison, with its range and match count, is the paragraph above.
 
 ## Dashboard
 

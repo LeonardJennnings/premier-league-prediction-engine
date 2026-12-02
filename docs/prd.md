@@ -6,6 +6,8 @@
 **Sources:** [`project-context.md`](project-context.md), [`engine-deep-research.md`](engine-deep-research.md), [`overnight-research-pack.md`](overnight-research-pack.md)  
 **Not this doc:** app code, pull requests, legal advice.
 
+**Shipped:** the weekend slate exists. The public site is Astro, under `web/`. A published `-grid` row takes home, draw, and away from the score table. That is not a calibrated 1X2. Beating the closing book is a bar, and it has not been met.
+
 ---
 
 ## 1. Problem and goal
@@ -14,7 +16,7 @@
 
 Premier League fans and recreational bettors see a lot of tipster noise (sure-thing parlays, ACCAs, rewritten histories) and almost no calm, model-first probability literacy. FiveThirtyEight’s SPI is gone. Tip farms win SEO; honest public track records are rare.
 
-Meanwhile the existing repo is a teaching stack: historical CSVs, a simple goals model, Streamlit demo. It does **not** yet publish a weekend slate, keep an immutable scorecard, or show model vs bookmaker side by side.
+The teaching stack is still here: historical CSVs, a Poisson goals model, and a Streamlit demo. The repo also publishes a weekend slate, keeps a settled scorecard, and shows the model beside the book. The public site is Astro.
 
 For a portfolio reader: the gap is between a notebook demo and a small production ML product — eval, serving, and a public surface that does not hide misses.
 
@@ -22,14 +24,14 @@ For a portfolio reader: the gap is between a notebook demo and a small productio
 
 Ship a **lab-honest** free Premier League project that is credible as both a public site and a body of engineering work:
 
-- Every weekend: **home / draw / away** probabilities that are **calibrated** (when we say ~40%, those outcomes happen about that often over many matches).
+- Every weekend: **home / draw / away** probabilities, with the book beside them. Published rows are not a calibrated 1X2. Home, draw, and away on a `-grid` row are the plain sum of the score table. Calibration, when we say ~40% and that outcome happens about that often over many matches, remains a property to measure, not a label on the published row.
 - Show **model numbers and bookmaker-implied numbers side by side** — no tipster voice, no ACCA product.
 - Also show **both-teams-to-score (BTTS)** and **over/under 2.5 goals** in the same window, preferably **derived from the same scoreline grid** (the table of possible final scores the goals model produces), not separate tipster-style nets.
 - Public **past-weekends scorecard** that **never rewrites history**.
 - Short **how-it-works** page so a non-expert can understand the method.
 - Architecture that could later support UK/Ireland affiliates — **affiliates stay off for this build**.
 
-**One-line promise:** *Calibrated weekend probabilities for the Premier League, with the model and the book shown side by side — honest ledger, not tipster energy.*
+**One-line promise:** *Weekend probabilities for the Premier League, with the model and the book shown side by side. Published home, draw, and away are not a calibrated 1X2. Honest ledger.*
 
 ---
 
@@ -76,14 +78,14 @@ Explain once, then use:
 | Eval | Walk-forward protocol + calibration plots committed / documented |
 | Trust | Predictions saved once for public history; past page never silently rewrites |
 | Affiliates | Explicitly off (no CTAs) |
-| Architecture | Python precompute → store → thin API → Next.js; Streamlit lab only |
+| Architecture | Python precompute → store → thin API → Astro; Streamlit lab only |
 | League | Premier League only |
 
 ### Stretch (celebrate if hit; do not block ship)
 
 - Model proper scores better than the de-vigged closing book on walk-forward folds.
 - Optional second-stage **market blend** (combine model + market out of sample — Benter-style fusion) with clear labelling.
-- Historical **value / expected-return** backtest paper metrics vs a declared closing book — still no tipster UI.
+- A historical proper-score comparison against a declared closing book. Still no pick on the page.
 
 ### North-star before monetization
 
@@ -97,16 +99,16 @@ Returning readers checking the weekend slate + settled scorecard. Year-1 affilia
 
 | Area | Decision |
 |---|---|
-| **Promise** | Lab-honest product: calibrated 1X2 + model vs book; not tipster/ACCA energy |
+| **Promise** | Lab-honest product: published 1X2 is the sum of the score table, not a calibrated 1X2; model vs book; no pick and no accumulator |
 | **Public numbers** | Always show **model and book side by side** |
-| **Eval** | Walk-forward + calibration plots; beating the book is stretch |
+| **Eval** | Walk-forward + calibration plots. Beating the closing book is a bar, and it has not been met |
 | **Historical data** | football-data.co.uk E0 CSVs (results + closing odds already in the teaching stack) |
 | **Fixtures** | football-data.org **free** API for upcoming PL matches |
 | **Predictions** | Save once; public past-weekends never rewrites history (corrections = new superseding row if ever needed — never quiet overwrite after kickoff) |
 | **Markets** | 1X2 + BTTS + O/U 2.5 in the same window; prefer derive from scoreline grid |
 | **Site** | Weekend page + past scorecard + short how-it-works |
 | **Affiliates** | **Off** this build |
-| **Architecture** | Python engine precompute → store → thin read-only API → Next.js public UI |
+| **Architecture** | Python engine precompute → store → thin read-only API → Astro public UI |
 | **Lab** | Streamlit remains for exploration; not the public face |
 | **Geography / league** | PL only; UK/IE affiliates later as a product note |
 | **Docs** | Learning-friendly: explain terms; epics note transferable skills |
@@ -146,9 +148,9 @@ Do these in order. Later epics assume earlier ones exist. Each epic lists **lear
 - Derived market probabilities from the grid.
 - Where football-data.co.uk has O/U 2.5 closing columns, evaluate derived O/U against them; BTTS may lack market odds on E0 — still ship model BTTS from the grid.
 - Optional Elo (simple rating system) as a **comparator line**, not the sole engine.
-- Calibration step (e.g. temperature / vector scaling) so public 1X2 is not raw overconfident.
+- A calibration step (temperature / vector scaling) was considered so public 1X2 would not be raw. It is not applied to published rows.
 
-**Done when:** Offline pipeline outputs calibrated 1X2 + BTTS + O/U 2.5 for historical and (later) upcoming fixtures; eval harness from Epic 1 scores them.
+**Done when:** Offline pipeline outputs 1X2, BTTS, and O/U 2.5 for historical and upcoming fixtures; eval harness from Epic 1 scores them. The published 1X2 is the sum of the score table, not a calibrated 1X2.
 
 **Learning notes:** Generative vs discriminative models, feature/time decay, multi-market consistency from one latent structure, calibration vs sharpness.
 
@@ -171,7 +173,7 @@ Do these in order. Later epics assume earlier ones exist. Each epic lists **lear
 
 ### Epic 4 — Thin read-only predictions API
 
-**Outcome:** A small HTTP API that **only serves stored rows** — no `POST /predict`, no fitting in request path. Next.js (and any tools) read from here.
+**Outcome:** A small HTTP API that **only serves stored rows** — no `POST /predict`, no fitting in request path. Astro (and any tools) read from here.
 
 **Includes:**
 - Endpoints for current weekend slate, past weekends / scorecard, optional model-version metadata.
@@ -184,7 +186,7 @@ Do these in order. Later epics assume earlier ones exist. Each epic lists **lear
 
 ---
 
-### Epic 5 — Next.js public site (weekend + past + how-it-works)
+### Epic 5 — Astro public site (weekend + past + how-it-works)
 
 **Outcome:** The public face of the project.
 
@@ -201,8 +203,8 @@ Do these in order. Later epics assume earlier ones exist. Each epic lists **lear
 
 ### Stretch (inside the window only if Epics 1–5 are solid)
 
-- **Market blend + historical value paper metrics** vs a declared closing book (Bet365 / Avg / Pinnacle — pick one and label it). Still no tipster UI; beating the book remains non-blocking.
-- Public polish: publish freeze timing (T−N hours), clearer CLV (closing-line value) language on the scorecard.
+- **Market blend and a historical proper-score comparison** against a declared closing book (Bet365, Avg, or Pinnacle, labelled). Still no pick on the page. Beating the closing book is a bar, and it has not been met. It does not block the ledger.
+- Public polish: publish freeze timing (T−N hours), and plain language for the gap to the closing line on the scorecard.
 
 ---
 
@@ -213,7 +215,7 @@ Do these in order. Later epics assume earlier ones exist. Each epic lists **lear
 | **Team-name mapping** FD.co.uk ↔ FD.org | Wrong fixtures → wrong published probs | Canonical mapping table + tests; fail closed rather than guess |
 | **Overconfidence / tipster drift** | Copy or UI slides into “picks” | Side-by-side model+book; banned language list; how-it-works disclaimers |
 | **Calibration looks bad after walk-forward** | Public trust | Ship honesty + plots; improve model; do not hide misses |
-| **Beating the book takes longer than 6 weeks** | Morale / scope creep | Explicit stretch; ship bar does not require CLV edge |
+| **Beating the book takes longer than the build window** | Morale / scope creep | The bar stays, and it has not been met. The ship bar does not require a lower log loss than the closing line |
 | **BTTS without market odds on E0** | Harder to show “book” side for BTTS | Show model BTTS; book column for BTTS only when a source exists; always show book for 1X2 (and O/U when columns exist) |
 | **Scope creep (affiliates, ACCAs, live odds)** | Misses the learning + trust wedge | Non-goals above; affiliates off |
 | **football-data.org rate limits / free-tier change** | Fixtures job fails | Cache responses; document fallback; don’t hard-depend on live calls in the request path |
@@ -240,15 +242,15 @@ Resolve during build where possible; none should block starting Epic 1.
 
 These are the product choices this PRD implements — written in normal language, not ceremony:
 
-- We are building a **lab-honest** product: calibrated weekend home/draw/away probabilities and **model vs book side by side**. Tipster / ACCA energy is out.
+- We are building a **lab-honest** product: weekend home/draw/away probabilities and **model vs book side by side**. Published rows are not a calibrated 1X2. Picks and accumulators are out.
 - **Public numbers always show model and book together.**
-- **Eval** means walk-forward + calibration plots; **beating the book is a stretch**, not a ship requirement.
+- **Eval** means walk-forward + calibration plots. **Beating the closing book is a bar, and it has not been met.** It is not a ship requirement.
 - **Upcoming fixtures** come from the **football-data.org free API**.
 - Predictions are **saved once**; the **past-weekends page never rewrites history**.
 - **Affiliates are off** for this build (UK/IE later).
 - The **site** is weekend page + past scorecard + short how-it-works.
 - **Markets** in this window: 1X2 **and** BTTS + over/under 2.5; derive from the scoreline grid when possible.
-- **Architecture:** Python engine precomputes → store → thin API → Next.js; Streamlit is lab only.
+- **Architecture:** Python engine precomputes → store → thin API → Astro; Streamlit is lab only.
 - **Premier League only**; docs stay **learning-friendly**.
 
 Durable “why” still lives in [`project-context.md`](project-context.md); this PRD owns epics and the 4–6 week ship bar.

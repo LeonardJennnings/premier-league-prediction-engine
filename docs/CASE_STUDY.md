@@ -1,5 +1,7 @@
 # Case study — Premier League Prediction Engine
 
+This case study is the earlier teaching demo: historical CSVs, a Poisson goals model, a logistic regression on the de-vigged closing prices, Streamlit, and Docker. The live site is the ledger. The weekend slate and the settled scorecard are the Astro pages under `web/`, and they read `web/src/data/ledger-upcoming.json`, `web/src/data/ledger-settled.json`, and `web/src/data/ledger-scorecard.json`.
+
 ## Problem
 
 Analysts and curious fans often want match probabilities that are transparent and comparable to the market, not opaque tips. Rebuilding downloads, cleaning, and charts by hand each week is slow and easy to get wrong.
@@ -59,7 +61,7 @@ flowchart LR
 
 - **Data:** football-data.co.uk Premier League (`E0`) files; raw files not committed.
 - **Poisson:** team attack/defence style goals rates → home/draw/away probabilities.
-- **Baseline:** logistic regression using bookmaker-implied features (fit on train only).
+- **Baseline:** logistic regression on the de-vigged closing prices (fit on train only). Not a goals model.
 - **Bookmaker row:** normalised closing odds on the same test matches — a tough external baseline, not a “target to beat at all costs.”
 
 ## Results
@@ -70,14 +72,14 @@ On season `2526` (380 test matches; 1,140 train matches from prior seasons):
 |-------|----------|-------|----------|
 | Naive frequencies | 1.085 | 0.219 | 42.6% |
 | Poisson | 1.034 | 0.208 | 47.6% |
-| Sklearn baseline | 1.016 | 0.204 | 49.5% |
+| Logistic regression on the de-vigged closing prices | 1.016 | 0.204 | 49.5% |
 | Bookmaker implied | 1.013 | 0.203 | 49.7% |
 
-The Poisson away rate uses the average number of away goals. Sklearn sits next to the bookmaker row. Poisson is closer to the bookmaker row than the naive frequencies line is, and it is still behind that row on this one season. Limitations: one league, simple features, no injuries or line-ups, and odds-based features mean the sklearn baseline is partly learning the market. The research comparison, with a match count and a range, is the walk-forward paired table.
+The Poisson away rate uses the average number of away goals. The logistic regression is not a goals model. Its features are the de-vigged closing prices, so that row sits next to the bookmaker row on this one season. Poisson is closer to the bookmaker row than the naive frequencies line is, and it is still behind that row here. Limitations: one league, simple features, no injuries or line-ups. The comparison to quote is Dixon-Coles minus the closing 1X2 line in `results/WALKFORWARD.md`: 0.0338 (95% range 0.0128 to 0.0606, 1,430 matches, 143 rounds). A positive difference means Dixon-Coles has the higher log loss. On the later seasons that gap is 0.0513 (95% range -0.0021 to 0.1225, 490 matches, 49 rounds), and that range includes zero.
 
-## ROI / time-saved framing
+## Repeatable run
 
-There is no paying client here. The concrete win is engineering time: one pipeline command regenerates processed data and sample forecasts; one eval command regenerates a comparable metrics table; the dashboard and Docker path make the demo repeatable without re-explaining a personal laptop setup. That is hours of fragile notebook work turned into a short, documented runbook.
+There is no paying client. One pipeline command regenerates processed data and sample forecasts. One eval command regenerates a comparable metrics table. The dashboard and Docker path make the teaching demo repeatable. The live record is the ledger, not this page.
 
 ## Will it break?
 
@@ -89,4 +91,4 @@ There is no paying client here. The concrete win is engineering time: one pipeli
 - **UI language:** probabilities and forecasts, not tips or certainties.
 - **Secrets:** `.env` never baked into Docker images.
 
-**Next (future scope, not this delivery):** scheduled evals, fixtures API token usage, richer models, multi-book odds — only when measured gains justify the work.
+The fixtures API, the daily ledger, and the public site are already in the repo. This case study does not cover them. See the README and `docs/OPS_CADENCE.md`.

@@ -16,17 +16,29 @@ Use the same name in each place. It matches `.env.example`.
 
 [CI](../.github/workflows/ci.yml) runs pytest and the Astro build. It does not read the token. The daily job and the manual slate refresh do.
 
-Cursor published-app secrets are a different store. The static site reads the committed upcoming snapshot (or a live API). Leave the token off the published app.
+Cursor published-app secrets are a different store. The site reads `web/src/data/ledger-upcoming.json`, `web/src/data/ledger-settled.json`, and `web/src/data/ledger-scorecard.json`. It does not read `upcoming-snapshot.json` or `scorecard-snapshot.json`, and it does not read a live API. Leave the token off the published app.
 
 Never paste the token into chat, a commit, or a log. Local and Actions checks print `TOKEN_PRESENT=yes` or a missing-secret error.
 
 ## When to refresh
 
-| When | Command | What you commit |
+The site reads three committed files, written by `python -m src.jobs.daily`:
+
+| File | What the site uses it for |
+|---|---|
+| `web/src/data/ledger-upcoming.json` | Matches still to kick off |
+| `web/src/data/ledger-settled.json` | Finished, postponed, and pending matches |
+| `web/src/data/ledger-scorecard.json` | Counts and the book gap |
+
+Review those three before a matchday commit. The daily ledger section below is the command that rewrites them.
+
+`scripts/refresh_slate.py` still exports an older snapshot. The site does not read that snapshot.
+
+| When | Command | What it writes |
 |---|---|---|
-| Before a matchday | `python scripts/refresh_slate.py --mode publish` | `web/src/data/upcoming-snapshot.json` after you review it |
-| After a matchday, on the machine that holds the ledger | `python scripts/refresh_slate.py --mode settle` | `web/src/data/scorecard-snapshot.json` when you want that export kept |
-| Any time | `python scripts/refresh_slate.py --mode freshness` | Nothing. Exit 2 means every committed kickoff is already in the past |
+| Before a matchday | `python scripts/refresh_slate.py --mode publish` | `web/src/data/upcoming-snapshot.json`. The site does not read this file. |
+| After a matchday, on the machine that holds the ledger | `python scripts/refresh_slate.py --mode settle` | `web/src/data/scorecard-snapshot.json`. The site does not read this file. |
+| Any time | `python scripts/refresh_slate.py --mode freshness` | Nothing. Exit 2 means every kickoff in the old snapshot is already in the past. That check is not the ledger. |
 
 `publish` runs `python -m src.pipeline`, then `python -m src.jobs.precompute`, then `scripts/export_upcoming_snapshot.py`.
 
@@ -34,7 +46,7 @@ Never paste the token into chat, a commit, or a log. Local and Actions checks pr
 
 ## Snapshot freshness
 
-`scripts/check_snapshot_freshness.py` reads `web/src/data/upcoming-snapshot.json`.
+`scripts/check_snapshot_freshness.py` reads `web/src/data/upcoming-snapshot.json`. The site does not. A fresh or stale result here says nothing about `ledger-upcoming.json`.
 
 | Exit | Meaning |
 |---|---|
@@ -44,13 +56,13 @@ Never paste the token into chat, a commit, or a log. Local and Actions checks pr
 
 `scheduled_after_kickoff` counts rows still marked `scheduled` after their kickoff. That count is the committed file ageing in place.
 
-The snapshot exported on 2026-11-17 (`dc-20261108-a7b8d765`) runs from `2026-11-21T12:30:00Z` through `2026-11-23T20:00:00Z`. From 2026-11-24 onwards that file is stale until a new publish is exported. CI stays green when the snapshot is stale. Freshness is an ops signal.
+The snapshot exported on 2026-11-17 (`dc-20261108-a7b8d765`) runs from `2026-11-21T12:30:00Z` through `2026-11-23T20:00:00Z`. From 2026-11-24 onwards that file is stale until a new publish is exported. CI stays green when the snapshot is stale. Freshness is an ops signal on the old file, not a check that the ledger pages are current.
 
 ## Scorecard export
 
-`web/src/data/scorecard-snapshot.json` is the settled-weeks payload: model version, `exported_at`, and each ISO week with its matches. Exit 2 writes the file with zero weeks.
+`web/src/data/scorecard-snapshot.json` is an older settled-weeks payload: model version, `exported_at`, and each ISO week with its matches. Exit 2 writes the file with zero weeks. The site does not read it.
 
-Past pages still read the live API, then the labelled sample in `web/src/lib/sample.ts`. Wiring this file into those pages is a separate change. An empty ledger writes zero weeks.
+The past page reads `web/src/data/ledger-settled.json` and `web/src/data/ledger-scorecard.json`. It does not read this snapshot, the live API, or the labelled sample in `web/src/lib/sample.ts`. An empty ledger writes zero weeks into the old snapshot only.
 
 ## Daily ledger
 
@@ -84,7 +96,7 @@ Run it by hand from the Actions tab. Choose `freshness`, `publish`, or `settle`.
 
 Limits, so this stays a stub:
 
-- The workflow uploads artifacts and leaves `main` unchanged. Review the artifact, then commit the JSON you want kept.
+- The workflow uploads artifacts and leaves `main` unchanged. Review the artifact, then commit the JSON you want kept. The site reads the three ledger files from the daily job, not this snapshot.
 - Each Actions run starts without `predictions.sqlite`. Fitted `models/<version>/model.json` and `data/ledger/` are committed. Settle on a fresh runner still exits 2 until that local store exists.
 - The daily ledger workflow is the scheduled job. This stub is only for a one-off artifact.
 

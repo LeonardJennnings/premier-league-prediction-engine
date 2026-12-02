@@ -8,7 +8,9 @@ blend weights, closing totals, the published model hash, and the ledger.
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
+import re
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -25,6 +27,24 @@ from src.models.artefacts import _content_hash, load_artefact, save_artefact
 from src.models.dixon_coles import DixonColesModel, fit_dixon_coles, score_table
 from src.models.markets import markets_from_score_table
 from tests.test_walkforward import _mixed_matches
+
+_MATCHDAY_11_FIELDS = (
+    "p_away",
+    "p_btts_no",
+    "p_btts_yes",
+    "p_draw",
+    "p_home",
+    "p_over_25",
+    "p_under_25",
+)
+# sha256 of the ten matchday 11 probability rows, sorted by match id.
+# A change to those published probabilities changes this digest.
+_MATCHDAY_11_PROBABILITY_SHA256 = (
+    "c080f465d1093b53ca68635f9226015db2e36dffc13123193e7686641d2f52a9"
+)
+_RANGE_TEMPLATE = re.compile(r"Range \$\{[^}]+\} to \$\{", re.IGNORECASE)
+_LOOK_380 = re.compile(r"\b380\b")
+_LOOK_1140 = re.compile(r"\b1,?140\b")
 
 _TUNING_MODULES = (
     "src/eval/xi_tune.py",
@@ -302,6 +322,50 @@ def test_committed_score_table_matches_the_publish_hash():
     assert scored == 30
 
 
+def test_matchday_11_probabilities_stay_as_published():
+    """The ten matchday 11 lines have no score table. Editing their probabilities fails."""
+    predictions = read_jsonl(LEDGER_DIR / "predictions.jsonl")
+    rows = [
+        row
+        for row in predictions
+        if row.get("matchday") == 11 and str(row.get("forecast_line") or "model") == "model"
+    ]
+    assert len(rows) == 10
+    payload = []
+    for row in sorted(rows, key=lambda item: int(item["match_id"])):
+        assert row.get("score_table") is None
+        assert row["model_version"] == "dc-20261108-a7b8d765"
+        payload.append(
+            {
+                "match_id": int(row["match_id"]),
+                **{field: row[field] for field in _MATCHDAY_11_FIELDS},
+            }
+        )
+    digest = hashlib.sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    assert digest == _MATCHDAY_11_PROBABILITY_SHA256
+
+
+def _prints_public_range(text: str) -> bool:
+    """A range a visitor can quote, including the past page's template.
+
+    The past page used to print ``Range ${...} to ${...}`` with no literal ``95%``.
+    That still counts.
+    """
+    lowered = text.lower()
+    if "95%" in text or "confidence interval" in lowered:
+        return True
+    return _RANGE_TEMPLATE.search(text) is not None
+
+
+def _is_registered_look(text: str) -> bool:
+    """The 380-match look or the 1,140-match look, not a live short-record range."""
+    if "range_95" in text or _RANGE_TEMPLATE.search(text):
+        return False
+    return _LOOK_380.search(text) is not None or _LOOK_1140.search(text) is not None
+
+
 def test_tuning_code_cannot_import_the_ledger():
     for relative in _TUNING_MODULES:
         path = ROOT / relative
@@ -319,19 +383,27 @@ def test_tuning_code_cannot_import_the_ledger():
 
 
 def test_site_ranges_between_the_two_looks_say_descriptive():
-    """A range that is not the 380 or 1,140 look has to say it is descriptive."""
+    """A public range that is not the 380 or 1,140 look has to say it is descriptive.
+
+    The check is not only the literal ``95%``. The past page prints its interval
+    from ``range_95``, and an older draft said ``Range ${...} to ${...}`` with
+    neither ``95%`` nor ``descriptive``.
+    """
+    old_past = "Range ${formatNat(range[0])} to ${formatNat(range[1])}."
+    assert "95%" not in old_past
+    assert _prints_public_range(old_past)
+    assert not _is_registered_look(old_past)
     web = ROOT / "web" / "src"
     offenders = []
     for path in web.rglob("*"):
         if path.suffix not in {".astro", ".ts", ".tsx", ".js", ".md"}:
             continue
         text = path.read_text(encoding="utf-8")
-        lowered = text.lower()
-        if "95%" not in text and "confidence interval" not in lowered:
+        if not _prints_public_range(text):
             continue
-        if "descriptive" in lowered:
+        if "descriptive" in text.lower():
             continue
-        if "380" in text and "1140" in text:
+        if _is_registered_look(text):
             continue
         offenders.append(str(path.relative_to(ROOT)))
     assert offenders == []
