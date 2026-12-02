@@ -19,12 +19,6 @@
   .match:last-child { border-bottom: 1px solid var(--line-soft); }
   .fixture h3 { margin: 0; }
   .fixture time { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 1rem; }
-  .model-bar .seg.home { background: var(--model); }
-  .model-bar .seg.draw { background: color-mix(in srgb, var(--model) 45%, #c8d9cf); color: var(--ink); }
-  .model-bar .seg.away { background: color-mix(in srgb, var(--model) 70%, #1a1a18); }
-  .book-bar .seg.home { background: #3a3936; }
-  .book-bar .seg.draw { background: #b8b3a8; color: var(--ink); }
-  .book-bar .seg.away { background: #7a756c; }
   
   * { box-sizing: border-box; }
   html { font-size: 112.5%; }
@@ -93,8 +87,10 @@
   .strip-label { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
   .strip-label.model { color: var(--model); }
   .bar { display: flex; height: 1.7rem; overflow: hidden; border-radius: 2px; background: var(--paper-2); }
-  .model-bar { outline: 1px solid color-mix(in srgb, var(--model) 35%, transparent); }
   .seg { display: flex; align-items: center; justify-content: center; min-width: 0; color: #f7f5f0; font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .seg.home { background: #2a2a28; }
+  .seg.draw { background: #c4bfb4; color: var(--ink); }
+  .seg.away { background: #6e6a62; }
   .hd-a { min-width: 11em; color: var(--ink-soft); font-size: 0.95rem; text-align: right; white-space: nowrap; }
   .no-book, .empty-copy { margin: 8px 0 0; color: var(--ink-soft); font-size: 1rem; }
   .outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 10px; margin: 12px 0 0; font-size: 1.05rem; }

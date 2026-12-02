@@ -55,15 +55,9 @@ function ProbabilityStrip({ kind, home, draw, away }: StripProps) {
           role="img"
           aria-label={aria}
         >
-          <div className="seg home" style={{ width: `${widths.home}%` }}>
-            {widths.home >= 12 ? widths.home : ""}
-          </div>
-          <div className="seg draw" style={{ width: `${widths.draw}%` }}>
-            {widths.draw >= 12 ? widths.draw : ""}
-          </div>
-          <div className="seg away" style={{ width: `${widths.away}%` }}>
-            {widths.away >= 12 ? widths.away : ""}
-          </div>
+          <div className="seg home" style={{ width: `${widths.home}%` }} />
+          <div className="seg draw" style={{ width: `${widths.draw}%` }} />
+          <div className="seg away" style={{ width: `${widths.away}%` }} />
         </div>
       )}
       <span className="hd-a nums">

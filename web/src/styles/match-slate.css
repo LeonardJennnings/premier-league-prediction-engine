@@ -86,10 +86,6 @@
   background: var(--paper-2);
 }
 
-.match-slate .bar.model-bar {
-  outline: 1px solid color-mix(in srgb, var(--model) 35%, transparent);
-}
-
 .match-slate .bar.empty {
   align-items: center;
   justify-content: center;
@@ -123,32 +119,6 @@
 
 .match-slate .seg.away {
   background: var(--away-fill);
-}
-
-.match-slate .model-bar .seg.home {
-  background: var(--model);
-}
-
-.match-slate .model-bar .seg.draw {
-  background: color-mix(in srgb, var(--model) 45%, #c8d9cf);
-  color: var(--ink);
-}
-
-.match-slate .model-bar .seg.away {
-  background: color-mix(in srgb, var(--model) 70%, #1a1a18);
-}
-
-.match-slate .book-bar .seg.home {
-  background: var(--book-home);
-}
-
-.match-slate .book-bar .seg.draw {
-  background: var(--book-draw);
-  color: var(--ink);
-}
-
-.match-slate .book-bar .seg.away {
-  background: var(--book-away);
 }
 
 .match-slate .hd-a {
@@ -186,6 +156,8 @@
     grid-template-columns: 44px 1fr;
   }
   .match-slate .hd-a {
-    display: none;
+    grid-column: 1 / -1;
+    min-width: 0;
+    text-align: left;
   }
 }

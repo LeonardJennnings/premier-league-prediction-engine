@@ -14,6 +14,7 @@ interface Props {
 
 const { match, settled = false, grade = null, statusLabel = null } = Astro.props;
 const secondary = secondaryMarketsLine(match);
+const closeCall = grade?.closeCall ?? null;
 ---
 
 <article class="match">
@@ -29,10 +30,21 @@ const secondary = secondaryMarketsLine(match);
   {
     grade && (
       <div class="forecast">
-        <p class="result-line">
-          Most likely result {grade.resultName}
-          <span class="nums"> ({grade.resultPct})</span>
-        </p>
+        {closeCall ? (
+          <p class="result-line">
+            {closeCall.map((row, index) => (
+              <>
+                {index > 0 && (index === closeCall.length - 1 ? " and " : ", ")}
+                {row.name} <span class="nums">{row.pct}</span>
+              </>
+            ))}
+          </p>
+        ) : (
+          <p class="result-line">
+            Most likely result {grade.resultName}
+            <span class="nums"> ({grade.resultPct})</span>
+          </p>
+        )}
         {grade.resultScoreText && grade.resultScoreLabel ? (
           <p class="score">
             {grade.resultScoreLabel} {grade.resultScoreText}

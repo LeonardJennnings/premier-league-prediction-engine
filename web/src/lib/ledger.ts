@@ -4,7 +4,7 @@
  */
 
 import { pctLabel } from "./format.ts";
-import { topOneXTwo, type OutcomeCode } from "./metrics.ts";
+import { closeResults, pctWidths, topOneXTwo, type OutcomeCode } from "./metrics.ts";
 import type { MatchPrediction } from "./types.ts";
 
 export type LedgerScore = {
@@ -119,6 +119,8 @@ export type MatchGrade = {
   resultScoreLabel: string | null;
   resultName: string;
   resultPct: string;
+  /** Top results within one rounded point. The row prints these and does not name a winner. */
+  closeCall: { name: string; pct: string }[] | null;
   expectedGoals: string | null;
   disagree: boolean;
   omittedReason: string | null;
@@ -176,13 +178,14 @@ export function bestScoreOfResult(scores: LedgerScore[], result: OutcomeCode): L
   return best;
 }
 
+function resultTriple(match: LedgerMatch) {
+  return { home: match.p_home, draw: match.p_draw, away: match.p_away };
+}
+
 function resultScoreOf(match: LedgerMatch, cells?: number[][] | null): LedgerScore | null {
   if (!match.most_likely_score) return null;
-  const pick = topOneXTwo({
-    home: match.p_home,
-    draw: match.p_draw,
-    away: match.p_away,
-  });
+  if (closeResults(resultTriple(match)).length >= 2) return null;
+  const pick = topOneXTwo(resultTriple(match));
   return bestScoreOfResult(scoresOnRow(match, cells), pick);
 }
 
@@ -216,13 +219,12 @@ export function flattenMatches(days: MatchdayGroup<LedgerMatch>[]): LedgerMatch[
 }
 
 export function gradeMatch(match: LedgerMatch, cells?: number[][] | null): MatchGrade {
-  const pick = topOneXTwo({
-    home: match.p_home,
-    draw: match.p_draw,
-    away: match.p_away,
-  });
-  const pickP =
-    pick === "H" ? match.p_home : pick === "D" ? match.p_draw : match.p_away;
+  const triple = resultTriple(match);
+  const widths = pctWidths(triple);
+  const close = closeResults(triple);
+  const near = close.length >= 2;
+  const pick = topOneXTwo(triple);
+  const pickPct = pick === "H" ? widths.home : pick === "D" ? widths.draw : widths.away;
   const score = match.most_likely_score;
   const scoreCode = score ? scoreOutcome(score.home, score.away) : null;
   const resultScore = resultScoreOf(match, cells);
@@ -245,12 +247,13 @@ export function gradeMatch(match: LedgerMatch, cells?: number[][] | null): Match
     resultScorePct: resultScore ? pctLabel(resultScore.probability) : null,
     resultScoreLabel: resultScore ? RESULT_SCORE_LABEL[pick] : null,
     resultName: RESULT_NAME[pick],
-    resultPct: pctLabel(pickP),
+    resultPct: `${pickPct}%`,
+    closeCall: near ? close.map((row) => ({ name: row.name, pct: `${row.pct}%` })) : null,
     expectedGoals:
       match.lambda_home != null && match.lambda_away != null
         ? `${match.lambda_home.toFixed(2)} home, ${match.lambda_away.toFixed(2)} away`
         : null,
-    disagree: scoreCode != null && scoreCode !== pick,
+    disagree: !near && scoreCode != null && scoreCode !== pick,
     omittedReason: score ? null : match.score_omitted_reason,
     actualText: played ? `${match.home_goals}-${match.away_goals}` : null,
     exact,
