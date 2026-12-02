@@ -40,6 +40,7 @@ const card = JSON.parse(readFileSync(join(webRoot, "src/data/ledger-scorecard.js
 const nowMs = Date.now();
 const weekendDays = visibleUpcoming(upcoming, nowMs);
 const settledMatches = flattenMatches(settledFile.matchdays);
+const scoreTables = loadScoreTables();
 const predictions = settledMatches.map(asPrediction);
 const exact = exactScoreSummary(settledMatches);
 const results = resultHitSummary(settledMatches);
@@ -139,10 +140,77 @@ function reconBlock(match) {
   return `<p class="recon">Book reconstructed most likely score ${reconstructed.home}-${reconstructed.away} <span class="nums">(${esc(pctLabel(reconstructed.probability))})</span></p>${label}`;
 }
 
-function scoreSentence(grade, rank) {
+function loadScoreTables() {
+  const path = join(webRoot, "..", "data/ledger/predictions.jsonl");
+  const byId = new Map();
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    const row = JSON.parse(line);
+    if (row.forecast_line && row.forecast_line !== "model") continue;
+    if (String(row.model_version || "").endsWith("+market")) continue;
+    if (!row.score_table?.cells) continue;
+    const bucket = byId.get(row.match_id) ?? [];
+    bucket.push(row);
+    byId.set(row.match_id, bucket);
+  }
+  return byId;
+}
+
+function outcomeOf(home, away) {
+  if (home > away) return "H";
+  if (home < away) return "A";
+  return "D";
+}
+
+function tableFor(match) {
+  const rows = scoreTables.get(match.match_id) ?? [];
+  const sameVersion = rows.filter((row) => row.model_version === match.model_version);
+  const pool = sameVersion.length ? sameVersion : rows;
+  const stored = match.most_likely_score;
+  if (stored) {
+    const hit = pool.find((row) => {
+      const score = row.most_likely_score;
+      return score && score.home === stored.home && score.away === stored.away && Math.abs(score.probability - stored.probability) < 1e-9;
+    });
+    if (hit) return hit.score_table;
+  }
+  return pool.at(-1)?.score_table ?? null;
+}
+
+function conditionalScore(match, resultCode) {
+  const table = tableFor(match);
+  if (table?.cells) {
+    let best = null;
+    table.cells.forEach((row, home) => {
+      row.forEach((probability, away) => {
+        if (outcomeOf(home, away) !== resultCode) return;
+        const closer = !best || probability > best.probability + 1e-15 || (Math.abs(probability - best.probability) <= 1e-15 && (home < best.home || (home === best.home && away < best.away)));
+        if (closer) best = { home, away, probability };
+      });
+    });
+    if (best) return best;
+  }
+  const stored = [match.most_likely_score, ...(match.next_scores ?? [])].filter(Boolean);
+  const fitting = stored.filter((score) => outcomeOf(score.home, score.away) === resultCode);
+  fitting.sort((a, b) => b.probability - a.probability || a.home - b.home || a.away - b.away);
+  return fitting[0] ?? null;
+}
+
+function displayedScore(vm) {
+  const resultCode = { Home: "H", Draw: "D", Away: "A" }[vm.grade.resultName];
+  const picked = resultCode ? conditionalScore(vm.match, resultCode) : null;
+  if (picked) {
+    return { text: `${picked.home}-${picked.away}`, pct: pctLabel(picked.probability), agrees: true };
+  }
+  if (!vm.grade.scoreText) return null;
+  return { text: vm.grade.scoreText, pct: vm.grade.scorePct, agrees: !vm.grade.disagree };
+}
+
+function scoreSentence(vm, rank) {
   const cls = rank === "under" ? "score under" : "score";
-  if (!grade.scoreText) return `<p class="${cls} missing">No predicted score stored</p>`;
-  return `<p class="${cls}">Most likely score ${esc(grade.scoreText)} <span class="nums">(${esc(grade.scorePct)})</span></p>`;
+  const shown = displayedScore(vm);
+  if (!shown) return `<p class="${cls} missing">No predicted score stored</p>`;
+  return `<p class="${cls}">Most likely score ${esc(shown.text)} <span class="nums">(${esc(shown.pct)})</span></p>`;
 }
 
 function resultSentence(grade, rank) {
@@ -156,7 +224,7 @@ function underScore(vm, includeResult) {
   if (includeResult) parts.push(resultSentence(grade, "under"));
   if (grade.expectedGoals) parts.push(`<p class="xg">Expected goals ${esc(grade.expectedGoals)}</p>`);
   if (grade.omittedReason) parts.push(`<p class="note">${esc(grade.omittedReason)}</p>`);
-  if (grade.disagree) {
+  if (!displayedScore(vm)?.agrees) {
     parts.push(`<p class="disagree">The most likely score and the most likely result are not the same outcome.</p>`);
   }
   return parts.join("");
@@ -165,10 +233,10 @@ function underScore(vm, includeResult) {
 function rowForecast(vm, past) {
   const played = past && vm.grade.actualText;
   if (!past) {
-    return `<div class="forecast">${resultSentence(vm.grade, "hero")}${scoreSentence(vm.grade, "under")}${underScore(vm, false)}</div>`;
+    return `<div class="forecast">${resultSentence(vm.grade, "hero")}${scoreSentence(vm, "under")}${underScore(vm, false)}</div>`;
   }
   const actual = played ? `<p class="actual-line">Actual ${esc(vm.grade.actualText)}</p>` : "";
-  return `<div class="forecast">${actual}${scoreSentence(vm.grade, played ? "under" : "hero")}${underScore(vm, true)}</div>`;
+  return `<div class="forecast">${actual}${scoreSentence(vm, played ? "under" : "hero")}${underScore(vm, true)}</div>`;
 }
 
 function segments(widths) {
@@ -447,34 +515,6 @@ function renderDesk(vm, past, delays) {
   return `<article class="match">${fixtureBlock(vm, delays)}${body}</article>`;
 }
 
-function renderNotes(vm, past, delays) {
-  return `<article class="note">${rowForecast(vm, past)}${fixtureBlock(vm, delays)}${strip("model", vm.modelWidths)}${strip("book", vm.bookWidths)}${bookQuiet(vm)}${underRow(vm, past)}</article>`;
-}
-
-function kickoffHtml(vm) {
-  const [day, clock] = vm.kickoff.split(", ");
-  const body = clock
-    ? `<span class="day">${esc(day)}</span><span class="clock">${esc(clock)}</span>`
-    : esc(vm.kickoff);
-  return `<time datetime="${esc(vm.match.kickoff_utc)}">${body}</time>`;
-}
-
-function renderReport(vm, past, delays) {
-  return `<tr class="match"><td class="fix">${clubs(vm.match.home_team, vm.match.away_team, delays[0], delays[1])}</td><td class="when nums">${kickoffHtml(vm)}</td><td class="score-cell">${rowForecast(vm, past)}</td><td>${strip("model", vm.modelWidths)}</td><td class="book-cell">${strip("book", vm.bookWidths)}${bookQuiet(vm)}</td></tr><tr class="sub"><td colspan="5">${underRow(vm, past)}</td></tr>`;
-}
-
-function reportTable(days, past, delays) {
-  const body = days
-    .map((day) => {
-      const head = past
-        ? `<tr class="day" id="md-${day.matchday}"><th colspan="5"><a href="matchday-${day.matchday}.html">Matchday ${day.matchday}</a></th></tr>`
-        : `<tr class="day" id="md-${day.matchday}"><th colspan="5">Matchday ${day.matchday}</th></tr>`;
-      return head + day.matches.map((match) => renderReport(prepare(match), past, delays)).join("");
-    })
-    .join("");
-  return `<table class="report"><thead><tr><th>Fixture</th><th>Kickoff</th><th>Score</th><th>Model</th><th>Book</th></tr></thead><tbody>${body}</tbody></table>`;
-}
-
 function callRows() {
   const played = settledMatches.filter(
     (match) => match.status === "settled" && match.home_goals != null && match.away_goals != null,
@@ -518,7 +558,7 @@ function callGrid() {
 }
 
 const LEAD = {
-  weekend: `<p class="lead still">Matches still to kick off.<span class="sub">The most likely score and the most likely result can disagree. These numbers were stored before kickoff.</span></p>`,
+  weekend: `<p class="lead still">Matches still to kick off.<span class="sub">These numbers were stored before kickoff.</span></p>`,
   past: `<p class="lead still">Settled matches, predicted against actual.</p>`,
 };
 
@@ -528,51 +568,13 @@ const VERSIONS = [
     n: "1",
     name: "Desk",
     css: cssDesk,
-    layout: "desk",
     render: renderDesk,
     delays: ["0s", "0.22s"],
     weekend() {
-      return `${callGrid()}${LEAD.weekend}${weekendSections(renderDesk, this.delays)}`;
+      return `${LEAD.weekend}${weekendSections(renderDesk, this.delays)}`;
     },
     past() {
-      return `${LEAD.past}${recordBlock()}${pastSections(renderDesk, this.delays)}`;
-    },
-    how() {
-      return methodBody();
-    },
-  },
-  {
-    id: "v3",
-    n: "3",
-    name: "Report",
-    css: cssReport,
-    layout: "report",
-    render: renderReport,
-    delays: ["0s", "0s"],
-    weekend() {
-      const table = weekendDays.length ? reportTable(weekendDays, false, this.delays) : `<p class="empty">No matches still to kick off.</p>`;
-      return `${callGrid()}${LEAD.weekend}${table}`;
-    },
-    past() {
-      return `${LEAD.past}${recordBlock()}${reportTable(settledFile.matchdays, true, this.delays)}`;
-    },
-    how() {
-      return methodBody();
-    },
-  },
-  {
-    id: "v4",
-    n: "4",
-    name: "Notes",
-    css: cssNotes,
-    layout: "notes",
-    render: renderNotes,
-    delays: ["0s", "0s"],
-    weekend() {
-      return `${callGrid()}${LEAD.weekend}${weekendSections(renderNotes, this.delays)}`;
-    },
-    past() {
-      return `${LEAD.past}${recordBlock()}${pastSections(renderNotes, this.delays)}`;
+      return `${callGrid()}${LEAD.past}${recordBlock()}${pastSections(renderDesk, this.delays)}`;
     },
     how() {
       return methodBody();
@@ -642,9 +644,7 @@ function writeVersion(version) {
   }
   for (const day of settledFile.matchdays) {
     const rows = day.matches.map((match) => version.render(prepare(match), true, version.delays)).join("");
-    const slate = version.layout === "report"
-      ? `<table class="report"><thead><tr><th>Fixture</th><th>Kickoff</th><th>Score</th><th>Model</th><th>Book</th></tr></thead><tbody>${rows}</tbody></table>`
-      : `<section class="slate"><div class="matches">${rows}</div></section>`;
+    const slate = `<section class="slate"><div class="matches">${rows}</div></section>`;
     const body = `<p class="lead still">Matchday ${day.matchday}, predicted against actual.<span class="sub">${day.matches.length} matches. A Monday game stays with this round.</span></p><p class="back"><a href="past.html">All matchdays</a></p>${slate}`;
     const file = `matchday-${day.matchday}.html`;
     const html = shell({ css: version.css, n: version.n, title: `Matchday ${day.matchday} — Premier League Prediction Engine`, active: "past", body });
@@ -702,12 +702,10 @@ function indexPage() {
   </style>
 </head>
 <body>
-  <h1>Desktop previews</h1>
-  <p>Three views of the same ledger. The numbers are the stored figures.</p>
+  <h1>Desk</h1>
+  <p>The numbers are the stored figures.</p>
   <ul>
-    <li><a href="v1/weekend.html">Preview 1</a>, <a href="v1/past.html">past</a>, <a href="v1/how-it-works.html">method</a></li>
-    <li><a href="v3/weekend.html">Preview 3</a>, <a href="v3/past.html">past</a>, <a href="v3/how-it-works.html">method</a></li>
-    <li><a href="v4/weekend.html">Preview 4</a>, <a href="v4/past.html">past</a>, <a href="v4/how-it-works.html">method</a></li>
+    <li><a href="v1/weekend.html">Weekend</a>, <a href="v1/past.html">past</a>, <a href="v1/how-it-works.html">method</a></li>
   </ul>
 </body>
 </html>
@@ -830,8 +828,8 @@ function cssDesk() {
     --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
     color-scheme: light;
   }
-  body { font-family: var(--font-sans); color: var(--ink); background: radial-gradient(ellipse 90% 50% at 50% -10%, #ddd8ce 0%, transparent 55%), linear-gradient(180deg, #e4e0d6 0%, var(--paper) 28%, #ebe8e1 100%); }
-  .wrap { max-width: 1128px; margin: 28px auto 64px; padding: 28px 32px 36px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 1px 0 rgba(22, 22, 22, 0.04); }
+  body { font-family: var(--font-sans); color: var(--ink); background: var(--paper); }
+  .wrap { max-width: 1128px; margin: 0 auto; padding: 36px 32px 72px; }
   .match { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 8px 28px; padding: 22px 0 24px; border-top: 1px solid var(--line-soft); }
   .match:last-child { border-bottom: 1px solid var(--line-soft); }
   .fixture h3 { margin: 0; }
@@ -845,83 +843,17 @@ function cssDesk() {
   ${shared}`;
 }
 
-function cssReport() {
-  return `:root {
-    --paper: #e7ebf0; --paper-2: #f7f8fa; --ink: #14181f; --ink-soft: #4e5663;
-    --line: #c5ccd6; --line-soft: #d5dbe3; --model: #1a4f86;
-    --font-sans: "Schibsted Grotesk", "Noto Sans", sans-serif;
-    --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
-    color-scheme: light;
+for (const day of weekendDays) {
+  for (const match of day.matches) {
+    const vm = { match, grade: gradeMatch(match) };
+    const shown = displayedScore(vm);
+    if (!shown) continue;
+    const [home, away] = shown.text.split("-").map(Number);
+    const want = { Home: "H", Draw: "D", Away: "A" }[vm.grade.resultName];
+    if (outcomeOf(home, away) !== want) {
+      throw new Error(`${match.home_team} shows ${shown.text} under ${vm.grade.resultName}`);
+    }
   }
-  body { font-family: var(--font-sans); color: var(--ink); background: var(--paper); }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 28px 36px 64px; }
-  ${shared}
-  table.report { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  table.report th, table.report td { padding: 16px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; text-align: left; font-weight: 400; }
-  table.report thead th { position: sticky; top: 0; background: var(--paper); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
-  table.report thead th:nth-child(1) { width: 18%; }
-  table.report thead th:nth-child(2) { width: 12%; }
-  table.report thead th:nth-child(3) { width: 34%; }
-  table.report thead th:nth-child(4),
-  table.report thead th:nth-child(5) { width: 18%; }
-  tr.day th { padding-top: 22px; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
-  tr.sub td { padding-top: 0; color: var(--ink-soft); }
-  td.fix { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-  td.fix .vs { font-size: 0.95rem; font-weight: 500; color: var(--ink-soft); }
-  .when { color: var(--ink-soft); font-size: 1rem; }
-  .when time { display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
-  .strip-row { grid-template-columns: 1fr; gap: 4px; min-width: 0; }
-  .hd-a { min-width: 0; text-align: left; white-space: nowrap; }
-  .bar { width: 100%; }
-  .model-bar .seg.home { background: #1a4f86; }
-  .model-bar .seg.draw { background: #d5deea; color: var(--ink); }
-  .model-bar .seg.away { background: #16385f; }
-  .book-bar .seg.home { background: #3a3936; }
-  .book-bar .seg.draw { background: #c4bfb4; color: var(--ink); }
-  .book-bar .seg.away { background: #6e6a62; }
-  .cells { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
-  .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 52px; color: var(--ink-soft); font-size: 0.85rem; }
-  .cell i { display: block; width: 28px; height: 28px; border: 1px solid var(--ink); border-radius: 2px; }
-  .cell.is-hit i { background: var(--ink); }
-  .caption { margin: 0 0 28px; color: var(--ink-soft); font-size: 1rem; }
-  .buckets svg { display: block; width: min(440px, 100%); height: auto; margin: 0 0 12px; }
-  .buckets .guide { stroke: var(--line); stroke-width: 1; }
-  .buckets circle { fill: var(--ink); }
-  .buckets table { width: 100%; max-width: 40em; border-collapse: collapse; margin: 0 0 8px; }
-  .buckets caption { caption-side: bottom; padding-top: 8px; text-align: left; }
-  .buckets th, .buckets td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 1rem; text-align: left; }
-  .buckets th { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
-  @keyframes chip-pulse { 0%, 100% { transform: none; } 50% { transform: scaleX(1.28); } }
-`;
-}
-
-function cssNotes() {
-  return `:root {
-    --paper: #f7f6f3; --paper-2: #efece6; --ink: #161616; --ink-soft: #5c5852;
-    --line: #e2ddd4; --line-soft: #ebe6de; --model: #1f6b4a;
-    --font-sans: "IBM Plex Sans", "Noto Sans", sans-serif;
-    --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
-    color-scheme: light;
-  }
-  body { font-family: var(--font-sans); color: var(--ink); background: var(--paper); }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 40px 28px 80px; }
-  ${shared}
-  .note { padding: 4px 0 40px; }
-  .note .result-line.hero { font-size: 2.15rem; }
-  .note .forecast .score.under { font-size: 1.2rem; }
-  .note .record .gap-num,
-  .note .record .gap-name { font-size: 2.35rem; }
-  .note .fixture { margin-top: 16px; }
-  .note .fixture h3 { margin: 0; }
-  .note time { display: block; margin-top: 6px; color: var(--ink-soft); font-size: 1rem; }
-  .note .strip-row { margin-top: 14px; }
-  .model-bar .seg.home { background: var(--model); }
-  .model-bar .seg.draw { background: color-mix(in srgb, var(--model) 45%, #c8d9cf); color: var(--ink); }
-  .model-bar .seg.away { background: color-mix(in srgb, var(--model) 70%, #1a1a18); }
-  .book-bar .seg.home { background: #3a3936; }
-  .book-bar .seg.draw { background: #b8b3a8; color: var(--ink); }
-  .book-bar .seg.away { background: #7a756c; }
-`;
 }
 
 const written = VERSIONS.flatMap(writeVersion);
