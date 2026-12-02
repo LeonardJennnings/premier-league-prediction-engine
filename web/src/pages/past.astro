@@ -20,11 +20,12 @@ import {
   type LedgerFile,
   type ScorecardFile,
 } from "../lib/ledger";
+import { cellsForMatch } from "../lib/score-table";
 
 const settled = settledFile as LedgerFile;
 const card = scorecardFile as ScorecardFile;
 const matches = flattenMatches(settled.matchdays);
-const exact = exactScoreSummary(matches);
+const exact = exactScoreSummary(matches, cellsForMatch);
 const results = resultHitSummary(matches);
 const totals = overUnderSummary(matches);
 const both = bothTeamsSummary(matches);
@@ -172,7 +173,7 @@ function statusLabel(status: string): string {
         {day.matches.map((match) => (
           <MatchRow
             match={asPrediction(match)}
-            grade={gradeMatch(match)}
+            grade={gradeMatch(match, cellsForMatch(match))}
             settled={match.status === "settled"}
             statusLabel={statusLabel(match.status)}
           />
