@@ -124,6 +124,61 @@ def test_load_training_matches_downloads_when_processed_csv_is_missing(tmp_path:
     assert len(got) == 40
 
 
+def test_load_training_matches_downloads_before_opening_absent_season(
+    tmp_path: Path, monkeypatch
+):
+    """Absent matches.csv and E0_2223.csv: download_all runs before that file is opened."""
+    processed = tmp_path / "data" / "processed"
+    raw = tmp_path / "data" / "raw"
+    processed.mkdir(parents=True)
+    raw.mkdir(parents=True)
+    matches_csv = processed / "matches.csv"
+    season_file = raw / "E0_2223.csv"
+    assert not matches_csv.is_file()
+    assert not season_file.is_file()
+
+    monkeypatch.setattr("src.jobs.fit.DATA_PROCESSED", processed)
+    monkeypatch.setattr("src.config.DATA_RAW", raw)
+    order: list[str] = []
+
+    def reject_network(*args, **kwargs):
+        raise AssertionError("load_training_matches must not use the network")
+
+    def fake_download_all(season_codes=None, force: bool = False):
+        from src.config import raw_path
+
+        path = raw_path("2223")
+        assert path == season_file
+        assert not path.is_file()
+        order.append("download_all")
+        path.write_bytes(b"season\n")
+        return [path]
+
+    def fake_build_matches_table(season_codes=None):
+        from src.config import raw_path
+
+        path = raw_path("2223")
+        assert path == season_file
+        try:
+            with path.open("rb") as handle:
+                handle.read()
+        except FileNotFoundError as exc:
+            raise AssertionError(
+                "build_matches_table opened E0_2223.csv before download_all()"
+            ) from exc
+        order.append("build_matches_table")
+        return _tiny_matches().assign(season_code="2223")
+
+    monkeypatch.setattr("src.download.download_all", fake_download_all)
+    monkeypatch.setattr("src.clean.build_matches_table", fake_build_matches_table)
+    monkeypatch.setattr("requests.get", reject_network)
+
+    frame = load_training_matches()
+    assert order == ["download_all", "build_matches_table"]
+    assert len(frame) == 40
+    assert "match_id" in frame.columns
+
+
 def test_main_logs_version_path(tmp_path: Path, monkeypatch, caplog):
     csv_path = tmp_path / "matches.csv"
     _tiny_matches().to_csv(csv_path, index=False)
