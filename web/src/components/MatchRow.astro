@@ -32,6 +32,10 @@ const secondary = secondaryMarketsLine(match);
         ) : (
           <p class="score missing">No predicted score stored</p>
         )}
+        {grade.expectedGoals && (
+          <p class="xg">Expected goals {grade.expectedGoals}</p>
+        )}
+        {grade.omittedReason && <p class="note">{grade.omittedReason}</p>}
         {match.book_reconstructed_score && (
           <p class="result-line">
             Book reconstructed most likely score {match.book_reconstructed_score.home}-{match.book_reconstructed_score.away}
@@ -39,21 +43,17 @@ const secondary = secondaryMarketsLine(match);
           </p>
         )}
         {match.book_reconstructed_score?.label && (
-          <p class="xg">{match.book_reconstructed_score.label}</p>
+          <p class="note">{match.book_reconstructed_score.label}</p>
         )}
         <p class="result-line">
           Most likely result {grade.resultName}
           <span class="nums"> ({grade.resultPct})</span>
         </p>
-        {grade.expectedGoals && (
-          <p class="xg">Expected goals {grade.expectedGoals}</p>
-        )}
         {grade.disagree && (
           <p class="disagree">
-            The favourite score and the favourite result are not the same outcome.
+            The most likely score and the most likely result are not the same outcome.
           </p>
         )}
-        {grade.omittedReason && <p class="xg">{grade.omittedReason}</p>}
       </div>
     )
   }
@@ -91,21 +91,23 @@ const secondary = secondaryMarketsLine(match);
 
   {
     (settled || statusLabel) && (
-      <p class="settled">
+      <p class="outcome">
         <span class="stamp">{statusLabel ?? "Settled"}</span>
-        {grade?.actualText && (
-          <>
-            {" "}
-            Actual {grade.actualText}
-            {" / "}
-            {resultLabel(match.result)}
-          </>
+        {grade?.actualText ? (
+          <span class="actual">Actual {grade.actualText}</span>
+        ) : (
+          <span class="actual">No score yet</span>
         )}
-        {grade?.exact === "hit" && " / Exact score hit"}
-        {grade?.exact === "miss" && " / Exact score miss"}
-        {grade?.exact === "not stored" && " / Exact score not stored"}
-        {grade?.resultCall === "hit" && " / Result hit"}
-        {grade?.resultCall === "miss" && " / Result miss"}
+        {grade?.actualText && (
+          <span class="calls">
+            {resultLabel(match.result)}
+            {grade?.exact === "hit" && " / Exact score hit"}
+            {grade?.exact === "miss" && " / Exact score miss"}
+            {grade?.exact === "not stored" && " / Exact score not stored"}
+            {grade?.resultCall === "hit" && " / Result hit"}
+            {grade?.resultCall === "miss" && " / Result miss"}
+          </span>
+        )}
       </p>
     )
   }
@@ -113,7 +115,7 @@ const secondary = secondaryMarketsLine(match);
 
 <style>
   .match {
-    padding: 14px 0;
+    padding: 18px 0 20px;
     border-top: 1px solid var(--line-soft);
   }
 
@@ -125,77 +127,112 @@ const secondary = secondaryMarketsLine(match);
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 10px;
+    gap: 8px 16px;
+    margin-bottom: 12px;
   }
 
   .fixture h3 {
     margin: 0;
-    font-size: 1.12rem;
+    font-size: 1.28rem;
     font-weight: 700;
     letter-spacing: -0.02em;
+    line-height: 1.25;
   }
 
   .kick {
-    font-size: 0.92rem;
+    font-size: 1rem;
     color: var(--ink-soft);
     flex-shrink: 0;
   }
 
   .forecast {
-    margin: 0 0 10px;
+    margin: 0 0 12px;
   }
 
   .score {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.4rem;
     font-weight: 700;
     letter-spacing: -0.02em;
+    line-height: 1.25;
   }
 
   .score.missing {
-    font-size: 1.12rem;
-    font-weight: 600;
+    font-size: 1.28rem;
+    font-weight: 700;
   }
 
   .result-line,
   .xg,
+  .note,
   .disagree {
-    margin: 4px 0 0;
-    font-size: 0.92rem;
+    margin: 6px 0 0;
+    font-size: 1.05rem;
+    line-height: 1.4;
     color: var(--ink);
   }
 
+  .xg {
+    font-weight: 600;
+  }
+
+  .note,
   .disagree {
     color: var(--ink-soft);
+    font-weight: 400;
   }
 
   .strips {
     display: grid;
-    gap: 6px;
+    gap: 8px;
   }
 
   .secondary {
-    margin: 8px 0 0;
-    font-size: 0.92rem;
+    margin: 10px 0 0;
+    font-size: 1.02rem;
+    line-height: 1.45;
     color: var(--ink-soft);
   }
 
-  .settled {
-    margin: 8px 0 0;
-    font-size: 0.92rem;
+  .outcome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 10px;
+    margin: 12px 0 0;
+    font-size: 1.05rem;
+    line-height: 1.4;
     color: var(--ink);
+  }
+
+  .actual {
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .calls {
+    color: var(--ink-soft);
   }
 
   .stamp {
     display: inline-block;
-    font-size: 0.72rem;
+    font-size: 0.85rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     border: 1px solid var(--line);
-    padding: 2px 6px;
+    padding: 3px 8px;
     border-radius: 2px;
     color: var(--ink-soft);
+  }
+
+  @media (max-width: 560px) {
+    .fixture {
+      flex-wrap: wrap;
+    }
+    .kick {
+      width: 100%;
+    }
   }
 </style>

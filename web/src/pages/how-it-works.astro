@@ -105,16 +105,16 @@ const peekMatches = showSample ? SAMPLE_SETTLED : settled.map(asPrediction);
 
   <section class="slide diagram" aria-labelledby="s8">
     <h2 class="section" id="s8">One diagram</h2>
-    <svg viewBox="0 0 560 84" role="img" aria-label="Data to publish flow">
-      <text x="8" y="28" class="node">Data</text>
-      <path d="M58 24 H84" />
-      <text x="92" y="28" class="node">Goals model</text>
-      <path d="M210 24 H236" />
-      <text x="244" y="28" class="node">Grid → markets</text>
-      <path d="M390 24 H416" />
-      <text x="424" y="28" class="node">Publish once</text>
-      <text x="8" y="64" class="sub">Ledger in git. The browser never fits the model.</text>
-    </svg>
+    <p class="flow" role="img" aria-label="Data to publish flow">
+      <span>Data</span>
+      <span class="arrow" aria-hidden="true">→</span>
+      <span>Goals model</span>
+      <span class="arrow" aria-hidden="true">→</span>
+      <span>Grid → markets</span>
+      <span class="arrow" aria-hidden="true">→</span>
+      <span>Publish once</span>
+    </p>
+    <p class="flow-note">Ledger in git. The browser never fits the model.</p>
   </section>
 
   <MethodDisclosure client:load />
@@ -122,48 +122,46 @@ const peekMatches = showSample ? SAMPLE_SETTLED : settled.map(asPrediction);
 
 <style>
   .slide {
-    margin-bottom: 22px;
+    margin-bottom: 28px;
     max-width: 38em;
   }
   .slide p,
   .slide li {
-    margin: 0 0 8px;
-    font-size: 0.92rem;
+    margin: 0 0 10px;
+    font-size: 1.08rem;
+    line-height: 1.5;
     color: var(--ink);
   }
   .slide ul {
     margin: 0;
-    padding-left: 1.15em;
+    padding-left: 1.2em;
   }
-  .diagram svg {
-    width: 100%;
-    max-width: 560px;
-    height: auto;
-    display: block;
-    color: var(--ink);
-  }
-  .diagram path {
-    stroke: var(--line);
-    stroke-width: 1.5;
-    fill: none;
-  }
-  .diagram .node {
-    font-family: var(--font-sans);
-    font-size: 15px;
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    margin: 0 0 8px;
+    font-size: 1.12rem;
     font-weight: 600;
-    fill: var(--ink);
+    line-height: 1.4;
   }
-  .diagram .sub {
-    font-family: var(--font-sans);
-    font-size: 14px;
-    fill: var(--ink-soft);
+  .arrow {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .flow-note {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: var(--ink-soft);
   }
   :global(.method-peeks) {
-    margin-bottom: 28px;
+    margin-bottom: 32px;
   }
   :global(.method-peeks .counted) {
     display: flex;
     flex-wrap: wrap;
-    gap: 20px;
+    gap: 20px 36px;
   }
 </style>

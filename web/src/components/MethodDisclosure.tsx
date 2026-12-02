@@ -40,7 +40,7 @@ export default function MethodDisclosure() {
           border: 1px solid var(--line) !important;
           background: var(--paper-2) !important;
           color: var(--ink) !important;
-          font-size: 0.78rem !important;
+          font-size: 1rem !important;
           font-weight: 600 !important;
           letter-spacing: 0.04em;
           text-transform: uppercase;
@@ -52,7 +52,8 @@ export default function MethodDisclosure() {
           border: 1px solid var(--line-soft);
           border-radius: var(--radius);
           background: var(--paper);
-          font-size: 0.88rem;
+          font-size: 1.05rem;
+          line-height: 1.5;
           color: var(--ink-soft);
         }
         .method-body p {
