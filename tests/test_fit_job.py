@@ -98,10 +98,30 @@ def test_load_training_matches_prefers_processed_csv(tmp_path: Path, monkeypatch
     def boom(*args, **kwargs):
         raise AssertionError("processed CSV should win over a rebuild")
 
+    def boom_download(*args, **kwargs):
+        raise AssertionError("download should not run when the processed CSV exists")
+
     monkeypatch.setattr("src.clean.build_matches_table", boom)
+    monkeypatch.setattr("src.download.download_all", boom_download)
     frame = load_training_matches()
     assert len(frame) == 40
     assert set(frame["home_team"]) == {"Arsenal", "Chelsea", "Liverpool", "Man City"}
+
+
+def test_load_training_matches_downloads_when_processed_csv_is_missing(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr("src.jobs.fit.DATA_PROCESSED", tmp_path / "absent")
+    called = {}
+
+    def fake_download(season_codes=None, force=False):
+        called["download"] = True
+        return []
+
+    monkeypatch.setattr("src.download.download_all", fake_download)
+    monkeypatch.setattr("src.clean.build_matches_table", lambda: _tiny_matches())
+    monkeypatch.setattr("src.features.add_features", lambda frame: frame)
+    got = load_training_matches()
+    assert called["download"] is True
+    assert len(got) == 40
 
 
 def test_main_logs_version_path(tmp_path: Path, monkeypatch, caplog):

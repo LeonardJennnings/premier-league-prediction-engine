@@ -84,15 +84,21 @@ def fit_and_save(
 
 
 def load_training_matches() -> pd.DataFrame:
-    """Load ``data/processed/matches.csv`` when present, else rebuild it."""
+    """Load ``data/processed/matches.csv`` when present, else rebuild it.
+
+    A clean checkout has neither file. The season CSVs are not in git, so the
+    rebuild downloads them first and leaves any file already on disk alone.
+    """
     path = Path(DATA_PROCESSED) / "matches.csv"
     if path.is_file():
         logger.info("Loading matches from %s", path)
         return pd.read_csv(path)
-    logger.info("Processed matches CSV missing; building from raw seasons")
+    logger.info("Processed matches CSV missing; downloading raw seasons and building")
     from src.clean import build_matches_table
+    from src.download import download_all
     from src.features import add_features
 
+    download_all()
     return add_features(build_matches_table())
 
 
