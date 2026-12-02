@@ -405,6 +405,55 @@ export function runningBookGap(matches: LedgerMatch[]) {
   return points;
 }
 
+/**
+ * Model-minus-closing gap for each publish. A publish is one model version.
+ * This is not the running total: a later publish does not absorb the earlier one.
+ */
+export function publishBookGaps(matches: LedgerMatch[]) {
+  const rows = settledWithScore(matches)
+    .filter((match) => match.book?.kind === "closing" && match.result)
+    .slice()
+    .sort((a, b) => a.kickoff_utc.localeCompare(b.kickoff_utc) || a.match_id - b.match_id);
+  const groups: LedgerMatch[][] = [];
+  const index = new Map<string, number>();
+  for (const match of rows) {
+    let at = index.get(match.model_version);
+    if (at == null) {
+      at = groups.length;
+      index.set(match.model_version, at);
+      groups.push([]);
+    }
+    groups[at].push(match);
+  }
+  const points: {
+    model_version: string;
+    matchday: number | null;
+    match_count: number;
+    gap: number;
+  }[] = [];
+  for (const group of groups) {
+    let gapSum = 0;
+    let seen = 0;
+    const days = new Set<number | null>();
+    for (const match of group) {
+      const modelP = resultProbability(match);
+      const bookP = bookResultProbability(match);
+      if (modelP == null || bookP == null) continue;
+      gapSum += naturalLoss(modelP) - naturalLoss(bookP);
+      seen += 1;
+      days.add(match.matchday);
+    }
+    if (!seen) continue;
+    points.push({
+      model_version: group[0].model_version,
+      matchday: days.size === 1 ? [...days][0] : null,
+      match_count: seen,
+      gap: gapSum / seen,
+    });
+  }
+  return points;
+}
+
 export function formatNat(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return "not available";
   return value.toFixed(3);

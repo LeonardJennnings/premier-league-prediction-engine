@@ -25,6 +25,7 @@ import {
   formatNat,
   gradeMatch,
   overUnderSummary,
+  publishBookGaps,
   resultHitSummary,
   runningBookGap,
   scoreOutcome,
@@ -48,6 +49,7 @@ const results = resultHitSummary(settledMatches);
 const totals = overUnderSummary(settledMatches);
 const both = bothTeamsSummary(settledMatches);
 const running = runningBookGap(settledMatches);
+const publishes = publishBookGaps(settledMatches);
 const scores = properScores(predictions);
 const waffle = buildWaffle(predictions);
 const buckets = homeOutcomeBuckets(predictions);
@@ -82,11 +84,39 @@ function assertLedger() {
   if (brierText !== "0.214") throw new Error(`Brier drifted: ${brierText}`);
   if (hitText !== "11 of 21") throw new Error(`hit text drifted: ${hitText}`);
   if (formatNat(card.goal_error.mean_absolute_error) !== "1.873") throw new Error("goal error drifted");
-  const [resultCalls, scoreCalls, bothCalls, overCalls] = callRows().map((row) => row[1]);
-  const matched = (calls) => calls.filter(Boolean).length;
-  if (matched(resultCalls) !== 11 || resultCalls.length !== 21) throw new Error("result grid drifted");
-  if (matched(scoreCalls) !== 0 || scoreCalls.length !== 11) throw new Error(`score grid drifted: ${matched(scoreCalls)} of ${scoreCalls.length}`);
-  console.log(`calls result ${matched(resultCalls)} of ${resultCalls.length}, exact ${matched(scoreCalls)} of ${scoreCalls.length}, both ${matched(bothCalls)} of ${bothCalls.length}, over ${matched(overCalls)} of ${overCalls.length}`);
+  if (publishes.length !== 2) throw new Error(`publishes drifted: ${publishes.length}`);
+  if (publishes[0].matchday !== 11 || publishes[0].match_count !== 10 || formatNat(publishes[0].gap) !== "-0.103") {
+    throw new Error("matchday 11 publish drifted");
+  }
+  if (publishes[1].matchday !== 12 || publishes[1].match_count !== 10 || formatNat(publishes[1].gap) !== "-0.035") {
+    throw new Error("matchday 12 publish drifted");
+  }
+  const gridRows = callRows();
+  if (gridRows.length !== 2) throw new Error("result grid has an extra row");
+  const [, resultCalls] = gridRows[0];
+  const [, scoreCalls] = gridRows[1];
+  const hitsOf = (calls) => calls.filter((mark) => mark === "hit").length;
+  const missingOf = (calls) => calls.filter((mark) => mark === "none").length;
+  if (hitsOf(resultCalls) !== 11 || resultCalls.length !== 21 || missingOf(resultCalls) !== 0) {
+    throw new Error("result grid drifted");
+  }
+  if (scoreCalls.length !== resultCalls.length || hitsOf(scoreCalls) !== 0 || missingOf(scoreCalls) !== 10) {
+    throw new Error(`score grid drifted: ${hitsOf(scoreCalls)} hits, ${missingOf(scoreCalls)} not stored, ${scoreCalls.length} columns`);
+  }
+  if (scoreCalls.slice(0, 10).some((mark) => mark !== "none") || scoreCalls.slice(10).some((mark) => mark === "none")) {
+    throw new Error("exact-score columns shifted");
+  }
+  const grid = callGrid();
+  if (/Stored calls|Same size|Both teams to score|Over 2\.5/.test(grid)) throw new Error("past grid kept a removed row");
+  if (!grid.includes("No score stored")) throw new Error("past grid has no third mark");
+  const record = recordBlock();
+  const rangeAt = record.indexOf("the range includes zero");
+  const gapAt = record.indexOf(`>${formatNat(card.book_comparison.gap_model_minus_closing)}<`);
+  if (rangeAt < 0 || gapAt < rangeAt) throw new Error("the range does not lead the point estimate");
+  if (!record.includes("2 publishes") || !record.includes(formatNat(publishes[0].gap)) || !record.includes(formatNat(publishes[1].gap))) {
+    throw new Error("the point estimate is not split by the two publishes");
+  }
+  console.log(`calls result ${hitsOf(resultCalls)} of ${resultCalls.length}, exact ${hitsOf(scoreCalls)} of ${scoreCalls.length - missingOf(scoreCalls)}, ${missingOf(scoreCalls)} not stored`);
   if (weekendDays.reduce((n, day) => n + day.matches.length, 0) < 1) {
     throw new Error("weekend slate is empty");
   }
@@ -419,7 +449,17 @@ function methodBody() {
   const claims = `<section class="slide claims still" aria-labelledby="s7"><h2 class="section" id="s7">What we do not claim</h2><ul><li>There are no sure things, bankers, or accumulator theatre.</li><li>There is no affiliate link and no control that asks anyone to act.</li><li>Beating the closing book is not required to ship.</li><li>Entertainment and probability literacy only. Not financial advice.</li></ul></section>`;
   const diagram = `<section class="slide diagram" aria-label="Data to publish flow"><p class="flow" role="img" aria-label="Data, goals model, grid to markets, publish once"><span>Data</span><span class="arrow" aria-hidden="true">→</span><span>Goals model</span><span class="arrow" aria-hidden="true">→</span><span>Grid to markets</span><span class="arrow" aria-hidden="true">→</span><span>Publish once</span></p><p class="flow-note">Ledger in git. The browser never fits the model.</p></section>`;
   const captions = `<p class="caption">Mean Brier, home, draw, or away, ${esc(brierText)}.</p><p class="caption">Correct result ${esc(hitText)}.</p>`;
-  return `<p class="method-fact">How the weekend numbers are made.</p><p class="method-next">The closing book has not been beaten.</p>${slides}${claims}${diagram}${captions}`;
+  return `<p class="method-fact">How the weekend numbers are made.</p>${slides}${claims}${diagram}${captions}`;
+}
+
+function publishSentence() {
+  if (!publishes.length) return "No settled match has a closing price yet.";
+  const word = publishes.length === 1 ? "publish" : "publishes";
+  const parts = publishes.map((row) => {
+    const name = row.matchday == null ? "A publish across more than one matchday" : `Matchday ${row.matchday}`;
+    return `${name} is ${formatNat(row.gap)} over ${row.match_count} matches`;
+  });
+  return `${publishes.length} ${word}. ${parts.join(". ")}.`;
 }
 
 function recordBlock() {
@@ -428,7 +468,7 @@ function recordBlock() {
   const points = running
     .map((point) => `After matchday ${point.matchday}, ${formatNat(point.gap)} over ${point.match_count} matches.`)
     .join(" ");
-  return `<section class="record" aria-label="Short record"><p class="fact">This is a small number of matches, and a week cannot show skill.</p><p class="gap-num nums">${esc(formatNat(book.gap_model_minus_closing))}</p><p class="gap-name">Model minus closing book, ${book.match_count} matches.</p><p>Model ${esc(formatNat(book.model_log_loss))}. Closing book ${esc(formatNat(book.closing_book_log_loss))}. ${rangeSentence()}</p><p>This ${book.match_count}-match gap is descriptive. A range on fewer than 380 settled matches is descriptive.</p><p>Those closing lines were captured after kickoff from the season file. Opening prices are not on this scorecard yet. League averages are not on this scorecard yet.</p></section><section class="quiet-record"><p>Log loss is lower when more probability sat on the outcome that happened. Every figure names how many matches it uses. Postponed and void matches stay in the list and out of these averages.</p><p>Home, draw, or away log loss ${esc(formatNat(card.home_draw_away.model_log_loss))}, ${card.home_draw_away.match_count} matches.</p><p>Exact score ${exact.hits} of ${exact.match_count}. Always saying 1-1 would have hit ${exact.always_1_1_hits} of the same ${exact.match_count}. Average probability printed: ${esc(printed)}. Matchday 11 has no stored predicted score, so it is not in this count.</p><p>Correct result ${results.hits} of ${results.match_count}.</p><p>Goal error ${esc(formatNat(card.goal_error.mean_absolute_error))}, ${card.goal_error.match_count} matches.</p><p>${card.counts.settled} settled. ${card.counts.pending} pending.</p><p>No settled match has both scoreline log losses yet. A missing price is left out.</p><p>The running gap to the closing book is never restarted. Each point names the matchday and the match count so far. ${points}</p></section>`;
+  return `<section class="record" aria-label="Short record"><p class="range-lead">${esc(rangeSentence())}</p><p class="gap-num nums">${esc(formatNat(book.gap_model_minus_closing))}</p><p class="gap-name">Model minus closing book, ${book.match_count} matches.</p><p>${esc(publishSentence())}</p><p class="fact">This is a small number of matches, and a week cannot show skill.</p><p>Model ${esc(formatNat(book.model_log_loss))}. Closing book ${esc(formatNat(book.closing_book_log_loss))}.</p><p>This ${book.match_count}-match gap is descriptive. A range on fewer than 380 settled matches is descriptive.</p><p>Those closing lines were captured after kickoff from the season file. Opening prices are not on this scorecard yet. League averages are not on this scorecard yet.</p></section><section class="quiet-record"><p>Log loss is lower when more probability sat on the outcome that happened. Every figure names how many matches it uses. Postponed and void matches stay in the list and out of these averages.</p><p>Home, draw, or away log loss ${esc(formatNat(card.home_draw_away.model_log_loss))}, ${card.home_draw_away.match_count} matches.</p><p>Exact score ${exact.hits} of ${exact.match_count}. Always saying 1-1 would have hit ${exact.always_1_1_hits} of the same ${exact.match_count}. Average probability printed: ${esc(printed)}. Matchday 11 has no stored predicted score, so it is not in this count.</p><p>Correct result ${results.hits} of ${results.match_count}.</p><p>Goal error ${esc(formatNat(card.goal_error.mean_absolute_error))}, ${card.goal_error.match_count} matches.</p><p>${card.counts.settled} settled. ${card.counts.pending} pending.</p><p>No settled match has both scoreline log losses yet. A missing price is left out.</p><p>The running gap to the closing book is never restarted. Each point names the matchday and the match count so far. ${points}</p></section>`;
 }
 
 function weekendSections(renderMatch, delays) {
@@ -459,46 +499,42 @@ function renderDesk(vm, past, delays) {
   return `<article class="match">${fixtureBlock(vm, delays)}${body}</article>`;
 }
 
+function callMark(value) {
+  if (value === "hit" || value === "miss") return value;
+  return "none";
+}
+
 function callRows() {
   const played = settledMatches.filter(
     (match) => match.status === "settled" && match.home_goals != null && match.away_goals != null,
   );
   const result = [];
   const score = [];
-  const both = [];
-  const over = [];
   for (const match of played) {
     const grade = gradeMatch(match, cellsForMatch(match));
-    if (grade.resultCall) result.push(grade.resultCall === "hit");
-    if (grade.exact === "hit" || grade.exact === "miss") score.push(grade.exact === "hit");
-    if (match.p_btts_yes != null && match.p_btts_no != null) {
-      const callYes = match.p_btts_yes >= match.p_btts_no;
-      both.push(callYes === (match.home_goals > 0 && match.away_goals > 0));
-    }
-    if (match.p_over_25 != null && match.p_under_25 != null) {
-      const callOver = match.p_over_25 >= match.p_under_25;
-      over.push(callOver === match.home_goals + match.away_goals >= 3);
-    }
+    result.push(callMark(grade.resultCall));
+    score.push(callMark(grade.exact === "not stored" ? "none" : grade.exact));
   }
   return [
     ["Result", result],
     ["Exact score", score],
-    ["Both teams to score", both],
-    ["Over 2.5 goals", over],
   ];
 }
 
 function callGrid() {
   const rows = callRows()
     .map(([label, calls]) => {
-      const matched = calls.filter(Boolean).length;
+      const hits = calls.filter((mark) => mark === "hit").length;
+      const missing = calls.filter((mark) => mark === "none").length;
+      const graded = calls.length - missing;
+      const count = missing ? `${hits} of ${graded}, ${missing} not stored` : `${hits} of ${calls.length}`;
       const marks = calls
-        .map((ok) => `<i class="mark ${ok ? "is-hit" : "is-miss"}"></i>`)
+        .map((mark) => `<i class="mark is-${mark}"></i>`)
         .join("");
-      return `<div class="grade-row"><span class="grade-label">${label}</span><span class="nums">${matched} of ${calls.length}</span><span class="marks" aria-hidden="true">${marks}</span></div>`;
+      return `<div class="grade-row"><span class="grade-label">${label}</span><span class="nums">${count}</span><span class="marks" aria-hidden="true">${marks}</span></div>`;
     })
     .join("");
-  return `<section class="grade" aria-label="Stored calls"><p class="grade-note">Stored calls, and whether each one matched.</p>${rows}<p class="grade-key"><i class="mark is-hit" aria-hidden="true"></i> Matched. <i class="mark is-miss" aria-hidden="true"></i> Did not. Same size.</p></section>`;
+  return `<section class="grade" aria-label="Results">${rows}<p class="grade-key"><i class="mark is-hit" aria-hidden="true"></i> Hit. <i class="mark is-miss" aria-hidden="true"></i> Miss. <i class="mark is-none" aria-hidden="true"></i> No score stored.</p></section>`;
 }
 
 const LEAD = {
@@ -675,7 +711,6 @@ const shared = `
   .rule { height: 1px; margin: 0 0 20px; background: var(--line); transform-origin: left center; animation: draw 0.8s ease-out 1; }
   .lead { max-width: 38em; margin: 0 0 28px; font-size: 1.08rem; line-height: 1.45; }
   .grade { margin: 0 0 32px; }
-  .grade-note { margin: 0 0 4px; max-width: 38em; color: var(--ink-soft); font-size: 1rem; }
   .grade-row { display: grid; grid-template-columns: 14rem auto; justify-content: start; align-items: baseline; gap: 4px 16px; margin-top: 16px; }
   .grade-label { font-size: 1.15rem; font-weight: 600; }
   .grade-row .nums { font-size: 1.05rem; color: var(--ink-soft); }
@@ -683,9 +718,10 @@ const shared = `
   .mark { display: inline-block; width: 28px; height: 28px; border-radius: 2px; flex: 0 0 auto; }
   .mark.is-hit { background: var(--ink); }
   .mark.is-miss { background: #b7ad9e; }
+  .mark.is-none { background: transparent; box-shadow: inset 0 0 0 1.5px #8a8175; }
   .grade-key { margin: 14px 0 0; color: var(--ink-soft); font-size: 1rem; }
   .grade-key .mark { width: 14px; height: 14px; margin: 0 6px 0 0; vertical-align: -2px; }
-  .grade-key .mark.is-miss { margin-left: 14px; }
+  .grade-key .mark.is-miss, .grade-key .mark.is-none { margin-left: 14px; }
   .lead .sub { display: block; margin-top: 10px; color: var(--ink-soft); font-size: 1rem; }
   h2.section { margin: 0 0 14px; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   h2.section a { border-bottom: none; }
@@ -708,12 +744,12 @@ const shared = `
   .xg { margin: 8px 0 0; font-size: 1.05rem; font-weight: 500; line-height: 1.4; }
   .recon { margin: 10px 0 0; font-size: 1rem; font-weight: 400; line-height: 1.4; color: var(--ink-soft); }
   .note, .disagree, .markets, .blend, .source, .quiet, .stored { margin: 6px 0 0; font-size: 1rem; line-height: 1.45; color: var(--ink-soft); }
-  .method-fact { margin: 0 0 12px; max-width: 16em; font-size: 2.05rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
-  .method-next { margin: 0 0 32px; max-width: 22em; font-size: 1.45rem; font-weight: 600; line-height: 1.3; }
+  .method-fact { margin: 0 0 28px; max-width: 16em; font-size: 2.05rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
   .record { margin: 0 0 20px; }
+  .record .range-lead { margin: 0 0 14px; max-width: 16em; font-size: 2.05rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
   .record .fact { margin: 0 0 12px; max-width: 28em; color: var(--ink-soft); font-size: 1.08rem; font-weight: 400; line-height: 1.4; }
   .record .gap-num { margin: 0; font-size: 2.15rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
-  .record .gap-name { margin: 6px 0 14px; max-width: 16em; font-size: 2.15rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+  .record .gap-name { margin: 6px 0 14px; max-width: 36em; font-size: 1.05rem; font-weight: 500; letter-spacing: 0; line-height: 1.35; }
   .record p { max-width: 40em; margin: 0 0 8px; font-size: 1.05rem; }
   .quiet-record { margin: 0 0 36px; }
   .quiet-record p, .caption, .back { max-width: 40em; margin: 0 0 8px; color: var(--ink-soft); font-size: 1rem; line-height: 1.45; }
@@ -785,6 +821,10 @@ function cssDesk() {
   .book-bar .seg.draw { background: #b8b3a8; color: var(--ink); }
   .book-bar .seg.away { background: #7a756c; }
   ${shared}`;
+}
+
+if (methodBody().includes("The closing book has not been beaten.")) {
+  throw new Error("method still hardcodes the closing book");
 }
 
 for (const day of weekendDays) {
