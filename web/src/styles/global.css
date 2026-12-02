@@ -10,6 +10,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  font-size: 112.5%;
 }
 
 body {
@@ -63,35 +64,36 @@ a:focus-visible {
 }
 
 .lead {
-  font-size: 1.02rem;
+  font-size: 1.08rem;
   color: var(--ink);
   max-width: 38em;
   margin: 0 0 28px;
+  line-height: 1.45;
 }
 
 .lead .sub {
   display: block;
   color: var(--ink-soft);
-  font-size: 0.92rem;
-  margin-top: 8px;
+  font-size: 1rem;
+  margin-top: 10px;
 }
 
 h2.section {
   margin: 0 0 14px;
-  font-size: 0.72rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
 
 .notice {
   margin: 0 0 16px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--paper-2);
-  font-size: 0.85rem;
+  font-size: 1rem;
   color: var(--ink-soft);
 }
 

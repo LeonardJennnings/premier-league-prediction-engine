@@ -62,13 +62,13 @@ const aria = missing
 <style>
   .strip-row {
     display: grid;
-    grid-template-columns: 52px 1fr auto;
+    grid-template-columns: 4.6rem 1fr auto;
     align-items: center;
-    gap: 10px;
+    gap: 10px 12px;
   }
 
   .strip-label {
-    font-size: 0.68rem;
+    font-size: 0.9rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -81,7 +81,7 @@ const aria = missing
 
   .bar {
     display: flex;
-    height: 18px;
+    height: 1.7rem;
     border-radius: 2px;
     overflow: hidden;
     background: var(--paper-2);
@@ -97,14 +97,14 @@ const aria = missing
   }
 
   .empty-copy {
-    font-size: 0.92rem;
+    font-size: 1rem;
     color: var(--ink-soft);
   }
 
   .no-book {
     margin: 0;
     grid-column: 1 / -1;
-    font-size: 0.92rem;
+    font-size: 1rem;
     color: var(--ink-soft);
   }
 
@@ -114,7 +114,7 @@ const aria = missing
     justify-content: center;
     min-width: 0;
     font-family: var(--font-mono);
-    font-size: 0.62rem;
+    font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
     color: #f7f5f0;
     white-space: nowrap;
@@ -154,18 +154,20 @@ const aria = missing
   }
 
   .hd-a {
-    font-size: 0.62rem;
+    font-size: 0.95rem;
     color: var(--ink-soft);
-    min-width: 7.5em;
+    min-width: 11em;
     text-align: right;
   }
 
   @media (max-width: 640px) {
     .strip-row {
-      grid-template-columns: 44px 1fr;
+      grid-template-columns: 4.4rem 1fr;
     }
     .hd-a {
-      display: none;
+      grid-column: 1 / -1;
+      min-width: 0;
+      text-align: left;
     }
   }
 </style>

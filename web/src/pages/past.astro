@@ -62,7 +62,7 @@ function statusLabel(status: string): string {
 
   <section aria-labelledby="counts-heading">
     <h2 class="section" id="counts-heading">Counts</h2>
-    <ul class="tiles">
+    <ul class="tiles counts">
       <li><span class="num nums">{card.counts.settled}</span> settled</li>
       <li><span class="num nums">{card.counts.pending}</span> pending</li>
       <li><span class="num nums">{card.counts.postponed}</span> postponed</li>
@@ -114,7 +114,7 @@ function statusLabel(status: string): string {
         </span>
       </li>
       <li>
-        <span class="num nums">{exact.hits}</span>
+        <span class="num nums">{exact.hits} of {exact.match_count}</span>
         exact-score hits, {exact.match_count} matches
         <span class="detail">
           Always 1-1 would have hit {exact.always_1_1_hits} of the same {exact.match_count}.
@@ -123,7 +123,7 @@ function statusLabel(status: string): string {
         </span>
       </li>
       <li>
-        <span class="num nums">{results.hits}</span>
+        <span class="num nums">{results.hits} of {results.match_count}</span>
         correct result, {results.match_count} matches
         <span class="detail">
           Average probability of that top result: {results.mean_top_probability == null ? "not available" : pctLabel(results.mean_top_probability)}.
@@ -175,36 +175,44 @@ function statusLabel(status: string): string {
 <style>
   .tiles {
     list-style: none;
-    margin: 0 0 28px;
+    margin: 0 0 32px;
     padding: 0;
     display: grid;
-    gap: 12px;
+    gap: 4px 20px;
+  }
+  .tiles.counts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .tiles li {
     border-top: 1px solid var(--line-soft);
-    padding-top: 10px;
-    font-size: 1.02rem;
+    padding: 12px 0 10px;
+    font-size: 1.05rem;
+    line-height: 1.4;
   }
   .num {
     display: block;
-    font-size: 1.5rem;
+    margin-bottom: 4px;
+    font-size: 1.65rem;
     font-weight: 700;
     letter-spacing: -0.03em;
+    line-height: 1.15;
   }
   .detail {
     display: block;
-    margin-top: 4px;
-    font-size: 0.92rem;
+    margin-top: 6px;
+    font-size: 1rem;
+    line-height: 1.45;
     color: var(--ink-soft);
   }
   .explain {
-    margin: -6px 0 14px;
-    font-size: 0.92rem;
+    margin: 0 0 16px;
+    font-size: 1.05rem;
+    line-height: 1.45;
     color: var(--ink);
     max-width: 40em;
   }
   .slate {
-    margin-bottom: 28px;
+    margin-bottom: 32px;
   }
   .count {
     font-weight: 400;
@@ -215,5 +223,10 @@ function statusLabel(status: string): string {
   h2.section a {
     border-bottom: none;
     color: inherit;
+  }
+  @media (max-width: 560px) {
+    .tiles.counts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

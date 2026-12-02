@@ -71,8 +71,8 @@ export default function MethodPeeks({
   const suffix = usingSample ? " — sample" : "";
   const hitLabel =
     waffle.total > 0
-      ? `top-call hits / ${waffle.total} settled${suffix}`
-      : `top-call hits — none settled yet`;
+      ? `most likely results that happened${suffix}`
+      : `most likely results, none settled yet`;
 
   return (
     <div className="method-peeks">
@@ -96,7 +96,11 @@ export default function MethodPeeks({
           decimals={3}
           label={`mean Brier (1X2)${suffix}`}
         />
-        <CountedStat value={waffle.hits} label={hitLabel} />
+        <CountedStat
+          value={waffle.hits}
+          of={waffle.total > 0 ? waffle.total : null}
+          label={hitLabel}
+        />
       </div>
     </div>
   );
