@@ -39,13 +39,14 @@ const scorecard = JSON.parse(
   fs.readFileSync(path.join(root, "src/data/ledger-scorecard.json"), "utf8"),
 );
 
-const now = Date.parse("2026-12-01T18:02:16Z");
+// Clock of the committed ledger export. A kickoff before this is not upcoming.
+const now = Date.parse("2026-12-02T19:57:28Z");
 const days = visibleUpcoming(upcoming, now);
 const upcomingMatches = days.flatMap((day) => day.matches);
 assert(days.some((day) => day.matchday === 13), "matchday 13 is one group");
 assert(
-  days.find((day) => day.matchday === 13).matches.length === 10,
-  "matchday 13 lists ten matches",
+  days.find((day) => day.matchday === 13).matches.length === 5,
+  "matchday 13 lists the five matches still to kick off",
 );
 assert(days.some((day) => day.matchday === 14), "matchday 14 is one group");
 assert(
@@ -59,18 +60,15 @@ assert(
   "upcoming ledger rows are not sample",
 );
 assert(!upcomingMatches.some((match) => match.match_id === 560658), "Forest v Chelsea is no longer upcoming");
-const hull = upcomingMatches.find((match) => match.match_id === 560664);
-assert(hull.home_team === "Hull" && hull.away_team === "Nott'm Forest", "Hull v Nott'm Forest is in the next window");
-const coventry = upcomingMatches.find((match) => match.match_id === 560668);
-assert(
-  coventry.home_team === "Coventry" && coventry.away_team === "Ipswich",
-  "Coventry v Ipswich is still to kick off",
-);
+assert(!upcomingMatches.some((match) => match.match_id === 560664), "Hull v Nott'm Forest has left the upcoming file");
+assert(!upcomingMatches.some((match) => match.match_id === 560668), "Coventry v Ipswich has left the upcoming file");
 
 const settledMatches = settled.matchdays.flatMap((day) => day.matches);
 const matchday11 = settledMatches.filter((match) => match.matchday === 11);
 const matchday12 = settledMatches.filter((match) => match.matchday === 12);
-assert(settledMatches.length === 20, "matchdays 11 and 12 are both settled");
+const played = settledMatches.filter((match) => match.status === "settled");
+const waiting = settledMatches.filter((match) => match.status === "pending");
+assert(matchday11.length === 10 && matchday12.length === 10, "matchdays 11 and 12 are both in the settled file");
 assert(
   matchday11.length === 10 && matchday11.every((match) => gradeMatch(match).exact === "not stored"),
   "matchday 11 exact score is not stored, not a fake miss",
@@ -80,18 +78,39 @@ assert(
     matchday12.every((match) => gradeMatch(match).exact === "hit" || gradeMatch(match).exact === "miss"),
   "matchday 12 exact score uses the stored table",
 );
-assert(settledMatches.every((match) => gradeMatch(match).actualText != null), "each settled row has an actual score");
+assert(
+  played.length === 21 && played.every((match) => gradeMatch(match).actualText != null),
+  "each finished row has an actual score",
+);
+assert(
+  waiting.length === 4 && waiting.every((match) => gradeMatch(match).actualText == null),
+  "a kicked-off match with no score stays pending",
+);
+const hull = waiting.find((match) => match.match_id === 560664);
+assert(
+  hull != null && hull.home_team === "Hull" && hull.away_team === "Nott'm Forest" && hull.home_goals == null,
+  "Hull v Nott'm Forest is waiting for a score",
+);
+const coventry = played.find((match) => match.match_id === 560668);
+const coventryGrade = coventry ? gradeMatch(coventry) : null;
+assert(
+  coventry != null && coventry.home_team === "Coventry" && coventry.away_team === "Ipswich",
+  "Coventry v Ipswich is in the settled file",
+);
+assert(coventryGrade?.actualText === "2-0", "Coventry v Ipswich finished 2-0");
+assert(coventryGrade?.scoreText === "2-1", "Coventry stored score is 2-1");
+assert(coventryGrade?.exact === "miss", "Coventry stored score was not the result");
 const forest = settledMatches.find((match) => match.match_id === 560658);
 assert(forest.home_team === "Nott'm Forest" && forest.away_team === "Chelsea", "Forest v Chelsea is settled");
 const forestGrade = gradeMatch(forest);
 assert(forestGrade.actualText === "3-2", "Forest v Chelsea finished 3-2");
 assert(forestGrade.scoreText === "1-1", "Forest stored score is 1-1");
 assert(forestGrade.exact === "miss", "Forest stored score was not the result");
-assert(resultHitSummary(settledMatches).match_count === 20, "result hits use all 20 settled matches");
-assert(overUnderSummary(settledMatches).match_count === 20, "over/under uses all 20 settled matches");
-assert(bothTeamsSummary(settledMatches).match_count === 20, "both-teams-to-score uses all 20 settled matches");
+assert(resultHitSummary(settledMatches).match_count === 21, "result hits use all 21 finished matches");
+assert(overUnderSummary(settledMatches).match_count === 21, "over/under uses all 21 finished matches");
+assert(bothTeamsSummary(settledMatches).match_count === 21, "both-teams-to-score uses all 21 finished matches");
 const gap = runningBookGap(settledMatches);
-assert(gap.length === 2 && gap[1].match_count === 20, "the running gap keeps every settled match");
+assert(gap.length === 2 && gap[1].match_count === 20, "the running gap keeps the twenty matches with a closing price");
 assert(
   Math.abs(gap[1].gap - scorecard.book_comparison.gap_model_minus_closing) < 1e-9,
   "the running gap matches the scorecard gap",
@@ -109,11 +128,11 @@ const postponed = {
 const beforeExact = exactScoreSummary(settledMatches);
 const withPostponed = exactScoreSummary([...settledMatches, postponed]);
 assert(withPostponed.match_count === beforeExact.match_count, "a postponed match stays out of the exact-score count");
-assert(beforeExact.match_count === 10 && beforeExact.hits === 1, "exact-score tile counts the ten stored scores");
+assert(beforeExact.match_count === 11 && beforeExact.hits === 1, "exact-score tile counts the eleven stored scores");
 assert(scorecard.counts.postponed === 0, "scorecard prints the postponed count");
-assert(scorecard.counts.settled === 20, "scorecard prints the settled count");
-assert(scorecard.counts.pending === 0, "scorecard prints the pending count");
-assert(scorecard.exact_score.match_count === 10, "exact-score tile prints its match count");
+assert(scorecard.counts.settled === 21, "scorecard prints the settled count");
+assert(scorecard.counts.pending === 4, "scorecard prints the pending count");
+assert(scorecard.exact_score.match_count === 11, "exact-score tile prints its match count");
 assert(scorecard.exact_score.hits === 1, "exact-score tile prints the stored hits");
 assert(typeof scorecard.exact_score.always_1_1_hits === "number", "always 1-1 sits on the same tile");
 assert(
