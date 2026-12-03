@@ -29,7 +29,7 @@ The build is a static `dist/` directory. No server and no fixture token. On Verc
 
 ## Older snapshot export
 
-`src/data/upcoming-snapshot.json` is the 17 Nov export kept for the freshness check. The pages above do not read it. Cadence: [`docs/OPS_CADENCE.md`](../docs/OPS_CADENCE.md).
+The pages above do not read `upcoming-snapshot.json`. That file is not part of the site. Cadence: [`docs/OPS_CADENCE.md`](../docs/OPS_CADENCE.md).
 
 ## Run locally
 

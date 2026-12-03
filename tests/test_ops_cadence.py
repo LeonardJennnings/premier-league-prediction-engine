@@ -176,7 +176,7 @@ def test_refresh_gates_do_not_print_a_token(tmp_path: Path, capsys):
     assert slate.require_predictions_db(_touch(tmp_path / "predictions.sqlite")) == 0
 
 
-def test_refresh_freshness_reads_committed_snapshot():
+def test_refresh_freshness_reports_a_missing_snapshot_without_a_token():
     env = os.environ.copy()
     env.pop("FOOTBALL_DATA_ORG_TOKEN", None)
     proc = _run(
@@ -184,9 +184,8 @@ def test_refresh_freshness_reads_committed_snapshot():
         ["--mode", "freshness", "--now", "2020-01-01T00:00:00Z"],
         env=env,
     )
-    assert proc.returncode == 0, proc.stderr
-    assert "status=fresh" in proc.stdout
-    assert "TOKEN_PRESENT" not in proc.stdout
+    assert proc.returncode == 1, proc.stderr
+    assert "TOKEN_PRESENT" not in proc.stdout + proc.stderr
 
 
 def test_refresh_cli_stops_before_network():

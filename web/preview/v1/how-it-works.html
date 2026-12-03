@@ -22,15 +22,16 @@
   
   * { box-sizing: border-box; }
   html { font-size: 112.5%; }
-  body { margin: 0; min-width: 1100px; line-height: 1.45; }
+  body { margin: 0; line-height: 1.45; }
   a { color: inherit; text-decoration: none; }
   a:focus-visible { outline: 2px solid var(--model); outline-offset: 2px; }
   .nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
   .end { display: flex; flex-direction: column; align-items: flex-end; }
   .preview-mark { margin: 0; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
-  h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
-  h1 span { display: block; margin-top: 6px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .brand { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+  .brand span { display: block; margin-top: 6px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  h1 { margin: 0 0 16px; font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
   nav { font-size: 1.05rem; white-space: nowrap; }
   nav a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 1px solid transparent; }
   nav a[aria-current="page"] { border-bottom-color: var(--ink); font-weight: 600; }
@@ -41,7 +42,7 @@
   .grade-row { display: grid; grid-template-columns: 14rem auto; justify-content: start; align-items: baseline; gap: 4px 16px; margin-top: 16px; }
   .grade-label { font-size: 1.15rem; font-weight: 600; }
   .grade-row .nums { font-size: 1.05rem; color: var(--ink-soft); }
-  .marks { grid-column: 1 / -1; display: flex; flex-wrap: nowrap; gap: 4px; }
+  .marks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
   .mark { display: inline-block; width: 28px; height: 28px; border-radius: 2px; flex: 0 0 auto; }
   .mark.is-hit { background: var(--ink); }
   .mark.is-miss { background: #b7ad9e; }
@@ -133,7 +134,7 @@
 <body>
   <div class="wrap">
     <header class="top">
-      <h1>Premier League Prediction Engine<span>Public lab ledger</span></h1>
+      <p class="brand">Premier League Prediction Engine<span>Public lab ledger</span></p>
       <div class="end">
         <p class="preview-mark">Preview 1</p>
         <nav aria-label="Primary"><a href="weekend.html">Weekend</a><span class="sep"> / </span><a href="past.html">Past</a><span class="sep"> / </span><a href="how-it-works.html" aria-current="page">Method</a></nav>
@@ -141,6 +142,7 @@
     </header>
     <div class="rule" aria-hidden="true"></div>
     <main>
+      <h1>How it works</h1>
 <p class="method-fact">How the weekend numbers are made.</p><section class="slide still" aria-labelledby="s1"><h2 class="section" id="s1">What you are looking at</h2><p class="">Weekend probabilities for Premier League matches: home, draw, and away, with the book beside the model when a line exists.</p><p class="">This is a public lab ledger, not a tip sheet.</p></section><section class="slide still" aria-labelledby="s2"><h2 class="section" id="s2">Data</h2><p class="">Historical results and closing odds come from football-data.co.uk. Upcoming fixtures come from football-data.org.</p><p class="">When that free book file has no Premier League rows, the book column stays empty.</p></section><section class="slide still" aria-labelledby="s3"><h2 class="section" id="s3">Goals model</h2><p class="">A goals model produces a scoreline grid. Home, draw, and away are the sums of that table.</p><p class="">The most likely score is the cell with the largest probability. The most likely result is the largest of home, draw, and away. The two can disagree.</p><p class="">Both teams to score, and over and under 2.5, are other sums of the same table.</p><p class="quiet">Matchday 11, published on 17 Nov 2026, keeps the probabilities from that day. It has no predicted score, because none was stored then.</p></section><section class="slide still" aria-labelledby="s4"><h2 class="section" id="s4">Walk-forward</h2><p class="">Training uses only what was knowable before each week. The next week is scored cold.</p><p class="">Publish writes a row once. The ledger is in git. The browser never fits the model.</p></section><section class="slide still" aria-labelledby="s5"><h2 class="section" id="s5">Calibration</h2><p class="">When the page says about 40%, that outcome should happen about that often over many matches.</p><p class="">The separate home, draw, and away calibration is not applied to rows taken from the score table.</p></section><section class="slide still" aria-labelledby="s6"><h2 class="section" id="s6">Model and the book</h2><p class="">De-vig means the bookmaker margin is removed, so home, draw, and away sum to 100% and sit on the same scale as the model.</p></section><section class="slide claims still" aria-labelledby="s7"><h2 class="section" id="s7">What we do not claim</h2><ul><li>There are no sure things, bankers, or accumulator theatre.</li><li>There is no affiliate link and no control that asks anyone to act.</li><li>Beating the closing book is not required to ship.</li><li>Entertainment and probability literacy only. Not financial advice.</li></ul></section><section class="slide diagram" aria-label="Data to publish flow"><p class="flow" role="img" aria-label="Data, goals model, grid to markets, publish once"><span>Data</span><span class="arrow" aria-hidden="true">→</span><span>Goals model</span><span class="arrow" aria-hidden="true">→</span><span>Grid to markets</span><span class="arrow" aria-hidden="true">→</span><span>Publish once</span></p><p class="flow-note">Ledger in git. The browser never fits the model.</p></section><p class="caption">Mean Brier, home, draw, or away, 0.214.</p><p class="caption">Correct result 11 of 21.</p>
     </main>
     <footer>Entertainment and probability literacy only. Not financial advice. Affiliates off.</footer>

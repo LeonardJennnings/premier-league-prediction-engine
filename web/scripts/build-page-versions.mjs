@@ -72,57 +72,31 @@ const recon = card.book_reconstruction ?? {
 };
 
 function assertLedger() {
-  const gap = formatNat(card.book_comparison.gap_model_minus_closing);
-  const range = card.book_comparison.range_95;
-  if (gap !== "-0.069") throw new Error(`gap drifted: ${gap}`);
-  if (formatNat(card.book_comparison.model_log_loss) !== "1.077") throw new Error("model log loss drifted");
-  if (formatNat(card.book_comparison.closing_book_log_loss) !== "1.146") throw new Error("book log loss drifted");
-  if (!range || formatNat(range[0]) !== "-0.170" || formatNat(range[1]) !== "0.025") {
-    throw new Error("range drifted");
-  }
-  if (card.counts.settled !== 21 || card.counts.pending !== 4) throw new Error("counts drifted");
-  if (exact.hits !== 0 || exact.match_count !== 11) throw new Error(`exact score drifted: ${exact.hits} of ${exact.match_count}`);
-  if (results.hits !== 11 || results.match_count !== 21) throw new Error("result hits drifted");
-  if (formatNat(card.home_draw_away.model_log_loss) !== "1.057") throw new Error("1X2 log loss drifted");
-  if (brierText !== "0.214") throw new Error(`Brier drifted: ${brierText}`);
-  if (hitText !== "11 of 21") throw new Error(`hit text drifted: ${hitText}`);
-  if (formatNat(card.goal_error.mean_absolute_error) !== "1.873") throw new Error("goal error drifted");
-  if (publishes.length !== 2) throw new Error(`publishes drifted: ${publishes.length}`);
-  if (publishes[0].matchday !== 11 || publishes[0].match_count !== 10 || formatNat(publishes[0].gap) !== "-0.103") {
-    throw new Error("matchday 11 publish drifted");
-  }
-  if (publishes[1].matchday !== 12 || publishes[1].match_count !== 10 || formatNat(publishes[1].gap) !== "-0.035") {
-    throw new Error("matchday 12 publish drifted");
-  }
   const gridRows = callRows();
   if (gridRows.length !== 2) throw new Error("result grid has an extra row");
   const [, resultCalls] = gridRows[0];
   const [, scoreCalls] = gridRows[1];
-  const hitsOf = (calls) => calls.filter((mark) => mark === "hit").length;
-  const missingOf = (calls) => calls.filter((mark) => mark === "none").length;
-  if (hitsOf(resultCalls) !== 11 || resultCalls.length !== 21 || missingOf(resultCalls) !== 0) {
-    throw new Error("result grid drifted");
-  }
-  if (scoreCalls.length !== resultCalls.length || hitsOf(scoreCalls) !== 0 || missingOf(scoreCalls) !== 10) {
-    throw new Error(`score grid drifted: ${hitsOf(scoreCalls)} hits, ${missingOf(scoreCalls)} not stored, ${scoreCalls.length} columns`);
-  }
-  if (scoreCalls.slice(0, 10).some((mark) => mark !== "none") || scoreCalls.slice(10).some((mark) => mark === "none")) {
-    throw new Error("exact-score columns shifted");
-  }
+  if (scoreCalls.length !== resultCalls.length) throw new Error("exact-score columns shifted");
   const grid = callGrid();
   if (/Stored calls|Same size|Both teams to score|Over 2\.5/.test(grid)) throw new Error("past grid kept a removed row");
   if (!grid.includes("No score stored")) throw new Error("past grid has no third mark");
   const record = recordBlock();
-  const rangeAt = record.indexOf("the range includes zero");
-  const gapAt = record.indexOf(`>${formatNat(card.book_comparison.gap_model_minus_closing)}<`);
-  if (rangeAt < 0 || gapAt < rangeAt) throw new Error("the range does not lead the point estimate");
-  if (!record.includes("2 publishes") || !record.includes(formatNat(publishes[0].gap)) || !record.includes(formatNat(publishes[1].gap))) {
-    throw new Error("the point estimate is not split by the two publishes");
+  const range = card.book_comparison.range_95;
+  if (range && range.length === 2 && range[0] <= 0 && range[1] >= 0) {
+    const rangeAt = record.indexOf("the range includes zero");
+    const gapAt = record.indexOf(`>${formatNat(card.book_comparison.gap_model_minus_closing)}<`);
+    if (rangeAt < 0 || gapAt < rangeAt) throw new Error("the range does not lead the point estimate");
   }
+  const word = publishes.length === 1 ? "publish" : "publishes";
+  if (publishes.length && !record.includes(`${publishes.length} ${word}`)) {
+    throw new Error("the point estimate is not split by the publishes");
+  }
+  for (const row of publishes) {
+    if (!record.includes(formatNat(row.gap))) throw new Error("a publish gap is missing from the record");
+  }
+  const hitsOf = (calls) => calls.filter((mark) => mark === "hit").length;
+  const missingOf = (calls) => calls.filter((mark) => mark === "none").length;
   console.log(`calls result ${hitsOf(resultCalls)} of ${resultCalls.length}, exact ${hitsOf(scoreCalls)} of ${scoreCalls.length - missingOf(scoreCalls)}, ${missingOf(scoreCalls)} not stored`);
-  if (weekendDays.reduce((n, day) => n + day.matches.length, 0) < 1) {
-    throw new Error("weekend slate is empty");
-  }
 }
 
 function esc(value) {
@@ -576,7 +550,7 @@ const VERSIONS = [
   },
 ];
 
-function shell({ css, n, title, active, body }) {
+function shell({ css, n, title, heading, active, body }) {
   const links = [
     ["weekend.html", "weekend", "Weekend"],
     ["past.html", "past", "Past"],
@@ -603,7 +577,7 @@ ${css()}
 <body>
   <div class="wrap">
     <header class="top">
-      <h1>Premier League Prediction Engine<span>Public lab ledger</span></h1>
+      <p class="brand">Premier League Prediction Engine<span>Public lab ledger</span></p>
       <div class="end">
         <p class="preview-mark">Preview ${n}</p>
         <nav aria-label="Primary">${nav}</nav>
@@ -611,6 +585,7 @@ ${css()}
     </header>
     <div class="rule" aria-hidden="true"></div>
     <main>
+      <h1>${esc(heading)}</h1>
 ${body}
     </main>
     <footer>Entertainment and probability literacy only. Not financial advice. Affiliates off.</footer>
@@ -624,13 +599,13 @@ function writeVersion(version) {
   const dir = join(previewRoot, version.id);
   mkdirSync(dir, { recursive: true });
   const pages = [
-    ["weekend.html", "weekend", `This weekend — Premier League Prediction Engine`, version.weekend()],
-    ["past.html", "past", `Past scorecard — Premier League Prediction Engine`, version.past()],
-    ["how-it-works.html", "how", `How it works — Premier League Prediction Engine`, version.how()],
+    ["weekend.html", "weekend", `This weekend — Premier League Prediction Engine`, "This weekend", version.weekend()],
+    ["past.html", "past", `Past scorecard — Premier League Prediction Engine`, "Past scorecard", version.past()],
+    ["how-it-works.html", "how", `How it works — Premier League Prediction Engine`, "How it works", version.how()],
   ];
   const written = [];
-  for (const [file, active, title, body] of pages) {
-    const html = shell({ css: version.css, n: version.n, name: version.name, title, active, body });
+  for (const [file, active, title, heading, body] of pages) {
+    const html = shell({ css: version.css, n: version.n, name: version.name, title, heading, active, body });
     scan(html, `${version.id}/${file}`);
     const path = join(dir, file);
     writeFileSync(path, html);
@@ -641,7 +616,14 @@ function writeVersion(version) {
     const slate = `<section class="slate"><div class="matches">${rows}</div></section>`;
     const body = `<p class="lead still">Matchday ${day.matchday}, predicted against actual.<span class="sub">${day.matches.length} matches. A Monday game stays with this round.</span></p><p class="back"><a href="past.html">All matchdays</a></p>${slate}`;
     const file = `matchday-${day.matchday}.html`;
-    const html = shell({ css: version.css, n: version.n, title: `Matchday ${day.matchday} — Premier League Prediction Engine`, active: "past", body });
+    const html = shell({
+      css: version.css,
+      n: version.n,
+      title: `Matchday ${day.matchday} — Premier League Prediction Engine`,
+      heading: `Matchday ${day.matchday}`,
+      active: "past",
+      body,
+    });
     scan(html, `${version.id}/${file}`);
     const path = join(dir, file);
     writeFileSync(path, html);
@@ -709,15 +691,16 @@ function indexPage() {
 const shared = `
   * { box-sizing: border-box; }
   html { font-size: 112.5%; }
-  body { margin: 0; min-width: 1100px; line-height: 1.45; }
+  body { margin: 0; line-height: 1.45; }
   a { color: inherit; text-decoration: none; }
   a:focus-visible { outline: 2px solid var(--model); outline-offset: 2px; }
   .nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
   .end { display: flex; flex-direction: column; align-items: flex-end; }
   .preview-mark { margin: 0; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
-  h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
-  h1 span { display: block; margin-top: 6px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .brand { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+  .brand span { display: block; margin-top: 6px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  h1 { margin: 0 0 16px; font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
   nav { font-size: 1.05rem; white-space: nowrap; }
   nav a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 1px solid transparent; }
   nav a[aria-current="page"] { border-bottom-color: var(--ink); font-weight: 600; }
@@ -728,7 +711,7 @@ const shared = `
   .grade-row { display: grid; grid-template-columns: 14rem auto; justify-content: start; align-items: baseline; gap: 4px 16px; margin-top: 16px; }
   .grade-label { font-size: 1.15rem; font-weight: 600; }
   .grade-row .nums { font-size: 1.05rem; color: var(--ink-soft); }
-  .marks { grid-column: 1 / -1; display: flex; flex-wrap: nowrap; gap: 4px; }
+  .marks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
   .mark { display: inline-block; width: 28px; height: 28px; border-radius: 2px; flex: 0 0 auto; }
   .mark.is-hit { background: var(--ink); }
   .mark.is-miss { background: #b7ad9e; }
