@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { clubColours } from "../src/lib/club-colours.ts";
 import {
+  bookStripLabel,
   formatKickoff,
   hasBookOneXTwo,
   pctLabel,
@@ -24,6 +25,7 @@ import {
   flattenMatches,
   formatNat,
   gradeMatch,
+  kickedOffWithoutScore,
   overUnderSummary,
   publishBookGaps,
   resultHitSummary,
@@ -41,8 +43,9 @@ const settledFile = JSON.parse(readFileSync(join(webRoot, "src/data/ledger-settl
 const card = JSON.parse(readFileSync(join(webRoot, "src/data/ledger-scorecard.json"), "utf8"));
 
 const nowMs = Date.now();
-const weekendDays = visibleUpcoming(upcoming, nowMs);
 const settledMatches = flattenMatches(settledFile.matchdays);
+const settledIds = settledMatches.map((match) => match.match_id);
+const weekendDays = visibleUpcoming(upcoming, nowMs, settledIds);
 const predictions = settledMatches.map(asPrediction);
 const exact = exactScoreSummary(settledMatches, cellsForMatch);
 const results = resultHitSummary(settledMatches);
@@ -230,8 +233,8 @@ function segments(widths) {
     .join("");
 }
 
-function strip(kind, widths) {
-  const label = kind === "model" ? "Model" : "Book";
+function strip(kind, widths, bookKind) {
+  const label = kind === "model" ? "Model" : bookStripLabel(bookKind);
   if (!widths) {
     if (kind === "book") return `<p class="no-book">No book line yet</p>`;
     return `<div class="strip-row"><span class="strip-label">Model</span><div class="bar empty" role="img" aria-label="Model probabilities unavailable"><span class="empty-copy">No model line</span></div><span class="hd-a nums">H — / D — / A —</span></div>`;
@@ -279,7 +282,11 @@ function bookQuiet(vm) {
 }
 
 function underRow(vm, past) {
-  return `${marketsLine(vm)}${past ? quietCalls(vm) : ""}`;
+  const waiting =
+    !past && kickedOffWithoutScore(vm.match, nowMs)
+      ? `<p class="outcome"><span class="actual">Kicked off, no score yet</span></p>`
+      : "";
+  return `${marketsLine(vm)}${waiting}${past ? quietCalls(vm) : ""}`;
 }
 
 function rangeSentence() {
@@ -333,7 +340,7 @@ function scoreTiles() {
     {
       num: formatNat(totals.model_log_loss),
       label: `over / under 2.5 log loss, ${totals.match_count} matches`,
-      detail: `Closing book ${formatNat(totals.closing_book_log_loss)} on the same ${totals.closing_book_match_count} matches. Opening prices and league averages are not on this scorecard yet.`,
+      detail: `Closing book ${formatNat(totals.closing_book_log_loss)} on ${totals.closing_book_match_count} matches. Opening prices and league averages are not on this scorecard yet.`,
     },
     {
       num: formatNat(both.model_log_loss),
@@ -502,7 +509,7 @@ function fixtureBlock(vm, delays) {
 }
 
 function renderDesk(vm, past, delays) {
-  const body = `<div class="body">${rowForecast(vm, past)}${strip("model", vm.modelWidths)}${strip("book", vm.bookWidths)}${bookQuiet(vm)}${underRow(vm, past)}</div>`;
+  const body = `<div class="body">${rowForecast(vm, past)}${strip("model", vm.modelWidths)}${strip("book", vm.bookWidths, vm.match.book?.kind)}${bookQuiet(vm)}${underRow(vm, past)}</div>`;
   return `<article class="match">${fixtureBlock(vm, delays)}${body}</article>`;
 }
 
@@ -763,8 +770,8 @@ const shared = `
   .back { margin-bottom: 20px; }
   .back a { border-bottom: 1px solid var(--line); }
   .slide h2.section { margin-bottom: 8px; color: var(--ink); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; text-transform: none; }
-  .strip-row { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin-top: 8px; }
-  .strip-label { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .strip-row { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin-top: 8px; }
+  .strip-label { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
   .strip-label.model { color: var(--model); }
   .bar { display: flex; height: 1.7rem; overflow: hidden; border-radius: 2px; background: var(--paper-2); }
   .seg { display: flex; align-items: center; justify-content: center; min-width: 0; color: #f7f5f0; font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
@@ -900,6 +907,51 @@ if (!leedsBlock.includes("width:65%") || !leedsBlock.includes("H 65 / D 21 / A 1
   throw new Error("Leeds bar does not use 65, 21, 15");
 }
 if (/<span class="seg [^"]*">\d/.test(leedsBlock)) throw new Error("a digit is inside the Leeds bar");
+
+function articleBlocks(html) {
+  return html.split(/<article\b/).slice(1);
+}
+function blockHas(block, home, away) {
+  const text = block.replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+  const homeAt = text.indexOf(`>${home}<`);
+  const from = homeAt >= 0 ? homeAt : text.indexOf(home);
+  if (from < 0) return false;
+  return text.slice(from, from + 1500).includes(away);
+}
+const weekendArticles = articleBlocks(weekendHtml);
+for (const day of upcoming.matchdays) {
+  for (const match of day.matches) {
+    if (settledIds.includes(match.match_id)) continue;
+    const block = weekendArticles.find((article) => blockHas(article, match.home_team, match.away_team));
+    if (!block) throw new Error(`${match.home_team} v ${match.away_team} left the weekend`);
+    const waiting = kickedOffWithoutScore(match, nowMs);
+    if (block.includes("Kicked off, no score yet") !== waiting) {
+      throw new Error(`${match.home_team} v ${match.away_team} kicked-off line does not match the clock`);
+    }
+    if (match.book?.kind === "opening" && !block.includes(">Opening<")) {
+      throw new Error(`${match.home_team} v ${match.away_team} opening price is not labelled Opening`);
+    }
+  }
+}
+const pastHtml = readFileSync(join(previewRoot, "v1/past.html"), "utf8");
+const pastArticles = articleBlocks(pastHtml);
+for (const match of settledMatches) {
+  if (match.book?.kind !== "opening") continue;
+  const block = pastArticles.find((article) => blockHas(article, match.home_team, match.away_team));
+  if (!block || !block.includes(">Opening<")) {
+    throw new Error(`${match.home_team} v ${match.away_team} opening price is not labelled Opening`);
+  }
+}
+const forestBlock = pastArticles.find((article) => blockHas(article, "Nott'm Forest", "Chelsea"));
+if (!forestBlock || !forestBlock.includes(">Book<") || forestBlock.includes(">Opening<")) {
+  throw new Error("a closing strip is not labelled Book");
+}
+const finishedClosing = settledMatches.filter(
+  (match) => match.status === "settled" && match.home_goals != null && match.book?.kind === "closing",
+).length;
+if (totals.closing_book_match_count !== finishedClosing) {
+  throw new Error(`opening prices are inside the closing over/under average: ${totals.closing_book_match_count}`);
+}
 console.log(`as of ${new Date(nowMs).toISOString()}`);
 console.log(`weekend matches ${weekendDays.reduce((n, day) => n + day.matches.length, 0)}`);
 for (const path of written) console.log(path);

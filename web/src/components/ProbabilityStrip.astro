@@ -1,15 +1,16 @@
 ---
-import { emptyStripCopy } from "../lib/format";
+import { bookStripLabel, emptyStripCopy } from "../lib/format";
 import { pctWidths } from "../lib/metrics";
 
 interface Props {
   kind: "model" | "book";
+  bookKind?: string | null;
   home: number | null;
   draw: number | null;
   away: number | null;
 }
 
-const { kind, home, draw, away } = Astro.props;
+const { kind, bookKind = null, home, draw, away } = Astro.props;
 const missing = home == null || draw == null || away == null;
 const widths = missing
   ? { home: 0, draw: 0, away: 0 }
@@ -17,7 +18,7 @@ const widths = missing
 const h = widths.home;
 const d = widths.draw;
 const a = widths.away;
-const label = kind === "model" ? "Model" : "Book";
+const label = kind === "model" ? "Model" : bookStripLabel(bookKind);
 const aria = missing
   ? `${label} probabilities unavailable`
   : `${label} ${h} home, ${d} draw, ${a} away`;
@@ -62,7 +63,7 @@ const aria = missing
 <style>
   .strip-row {
     display: grid;
-    grid-template-columns: 4.6rem 1fr auto;
+    grid-template-columns: 5.6rem 1fr auto;
     align-items: center;
     gap: 10px 12px;
   }
@@ -73,6 +74,7 @@ const aria = missing
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--ink-soft);
+    white-space: nowrap;
   }
 
   .strip-label.model {
@@ -136,7 +138,7 @@ const aria = missing
 
   @media (max-width: 640px) {
     .strip-row {
-      grid-template-columns: 4.4rem 1fr;
+      grid-template-columns: 5.6rem 1fr;
     }
     .hd-a {
       grid-column: 1 / -1;

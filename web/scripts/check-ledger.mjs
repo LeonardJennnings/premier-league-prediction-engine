@@ -7,10 +7,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { clubColours } from "../src/lib/club-colours.ts";
+import { bookStripLabel } from "../src/lib/format.ts";
 import {
   bothTeamsSummary,
   exactScoreSummary,
+  formatNat,
   gradeMatch,
+  kickedOffWithoutScore,
   overUnderSummary,
   publishBookGaps,
   resultHitSummary,
@@ -66,6 +69,63 @@ assert(
 assert(!upcomingMatches.some((match) => match.match_id === 560658), "Forest v Chelsea is no longer upcoming");
 assert(!upcomingMatches.some((match) => match.match_id === 560664), "Hull v Nott'm Forest has left the upcoming file");
 assert(!upcomingMatches.some((match) => match.match_id === 560668), "Coventry v Ipswich has left the upcoming file");
+
+const settledIds = settled.matchdays.flatMap((day) => day.matches).map((match) => match.match_id);
+const afterKickoff = Date.parse("2026-12-02T23:05:00Z");
+const kept = visibleUpcoming(upcoming, afterKickoff, settledIds).flatMap((day) => day.matches);
+const stayed = [
+  [560666, "Aston Villa", "Everton"],
+  [560667, "Brentford", "Arsenal"],
+  [560670, "Newcastle", "Man United"],
+  [560671, "Bournemouth", "Brighton"],
+];
+for (const [id, home, away] of stayed) {
+  const match = kept.find((row) => row.match_id === id);
+  assert(
+    match != null && match.home_team === home && match.away_team === away,
+    `${home} v ${away} stays on the weekend after kickoff`,
+  );
+  assert(match != null && kickedOffWithoutScore(match, afterKickoff), `${home} v ${away} is kicked off with no score`);
+}
+const tottenhamKept = kept.find((match) => match.match_id === 560662);
+assert(tottenhamKept != null, "Tottenham stays on the weekend");
+assert(
+  tottenhamKept != null && !kickedOffWithoutScore(tottenhamKept, afterKickoff),
+  "Tottenham has not kicked off at 23:05",
+);
+const villa = upcoming.matchdays.flatMap((day) => day.matches).find((match) => match.match_id === 560666);
+const leaked = visibleUpcoming(
+  {
+    matchdays: [
+      {
+        matchday: 13,
+        matches: [
+          {
+            ...villa,
+            match_id: 560668,
+            home_team: "Coventry",
+            away_team: "Ipswich",
+            kickoff_utc: "2026-12-01T20:00:00Z",
+          },
+        ],
+      },
+    ],
+  },
+  afterKickoff,
+  settledIds,
+);
+assert(
+  leaked.every((day) => day.matches.every((match) => match.match_id !== 560668)),
+  "Coventry leaves the weekend once that match_id is settled",
+);
+const postponedOnly = visibleUpcoming(
+  {
+    matchdays: [{ matchday: 13, matches: [{ ...villa, match_id: 9, status: "postponed" }] }],
+  },
+  afterKickoff,
+  [],
+);
+assert(postponedOnly.length === 0, "a postponed match stays off the weekend");
 
 const settledMatches = settled.matchdays.flatMap((day) => day.matches);
 const matchday11 = settledMatches.filter((match) => match.matchday === 11);
@@ -179,6 +239,49 @@ if (tottenham) {
 }
 assert(resultHitSummary(settledMatches).match_count === 21, "result hits use all 21 finished matches");
 assert(overUnderSummary(settledMatches).match_count === 21, "over/under uses all 21 finished matches");
+const totals = overUnderSummary(settledMatches);
+const finished = settledMatches.filter((match) => match.status === "settled" && match.home_goals != null);
+const openingFinished = finished.filter((match) => match.book?.kind === "opening");
+assert(
+  openingFinished.length === 1 && openingFinished[0].match_id === 560668,
+  "Coventry v Ipswich is the settled opening price",
+);
+assert(
+  totals.closing_book_match_count === finished.length - openingFinished.length,
+  "opening prices stay out of the over/under closing average",
+);
+assert(typeof totals.closing_book_log_loss === "number", "the closing over/under average is a loss");
+assert(bookStripLabel("opening") === "Opening", "an opening price is labelled Opening");
+assert(bookStripLabel("closing") === "Book", "a closing price stays Book");
+assert(bookStripLabel(null) === "Book", "a missing kind stays Book");
+const priced = finished.find((match) => match.book?.kind === "closing");
+const missingUnder = overUnderSummary([
+  {
+    ...priced,
+    book: { ...priced.book, p_over_25: 0.6, p_under_25: null },
+  },
+]);
+assert(missingUnder.closing_book_log_loss === null, "a missing under price is not a loss");
+assert(missingUnder.closing_book_match_count === 0, "a missing under price stays out of the closing count");
+assert(missingUnder.model_log_loss != null, "a complete model pair still has a loss");
+const missingOver = overUnderSummary([
+  {
+    ...priced,
+    p_over_25: null,
+    p_under_25: 0.4,
+    book: null,
+  },
+]);
+assert(missingOver.model_log_loss === null, "a missing over price is not a loss");
+assert(missingOver.match_count === 0, "a missing over price stays out of the model count");
+const openingOnly = overUnderSummary([
+  {
+    ...priced,
+    book: { ...priced.book, kind: "opening", p_over_25: 0.55, p_under_25: 0.45 },
+  },
+]);
+assert(openingOnly.closing_book_match_count === 0, "an opening price is not a closing average");
+assert(openingOnly.closing_book_log_loss === null, "an opening price is not a closing loss");
 assert(bothTeamsSummary(settledMatches).match_count === 21, "both-teams-to-score uses all 21 finished matches");
 const gap = runningBookGap(settledMatches);
 assert(gap.length === 2 && gap[1].match_count === 20, "the running gap keeps the twenty matches with a closing price");
@@ -379,6 +482,50 @@ if (fs.existsSync(distIndex)) {
   assert(!cityText.includes("are not the same outcome"), "a row with no score does not disagree");
   assert(!past.includes("Exact score hit"), "no settled row marks an exact hit for a score it does not print");
   assert(past.includes("postponed"), "past page shows the postponed count");
+  assert(
+    past.includes(`Closing book ${formatNat(totals.closing_book_log_loss)} on ${totals.closing_book_match_count} matches`),
+    "past page counts the closing over/under matches",
+  );
+  assert(!past.includes("on the same 21 matches"), "past page does not call the opening price a closing match");
+  function articleText(html) {
+    return html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ");
+  }
+  const homeArticles = fs.readFileSync(distIndex, "utf8").split(/<article\b/).slice(1);
+  const pastArticles = fs.readFileSync(pastPath, "utf8").split(/<article\b/).slice(1);
+  function articleFor(articles, home, away) {
+    return articles.find((block) => {
+      const text = block.replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+      const at = text.indexOf(home);
+      return at >= 0 && text.slice(at, at + 1500).includes(away);
+    });
+  }
+  const builtNow = Date.now();
+  for (const match of upcoming.matchdays.flatMap((day) => day.matches)) {
+    if (settledIds.includes(match.match_id)) continue;
+    const article = articleFor(homeArticles, match.home_team, match.away_team);
+    assert(article != null, `${match.home_team} v ${match.away_team} stays on the built weekend page`);
+    if (!article) continue;
+    const text = articleText(article);
+    if (kickedOffWithoutScore(match, builtNow)) {
+      assert(text.includes("Kicked off, no score yet"), `${match.home_team} v ${match.away_team} says kicked off, no score yet`);
+    } else {
+      assert(!text.includes("Kicked off, no score yet"), `${match.home_team} v ${match.away_team} has not kicked off`);
+    }
+    if (match.book?.kind === "opening") {
+      assert(article.includes(">Opening<"), `${match.home_team} v ${match.away_team} opening price is labelled Opening`);
+    }
+  }
+  const coventryArticle = articleFor(pastArticles, "Coventry", "Ipswich");
+  assert(coventryArticle != null && coventryArticle.includes(">Opening<"), "Coventry v Ipswich is labelled Opening");
+  const forestArticle = articleFor(pastArticles, "Nott'm Forest", "Chelsea");
+  assert(
+    forestArticle != null && forestArticle.includes(">Book<") && !forestArticle.includes(">Opening<"),
+    "a closing price stays labelled Book",
+  );
   assert(!past.includes("sample-local"), "past page has no sample rows");
   assert(!past.includes("last 10") && !past.includes("last ten"), "past page has no last-10 tile");
   assert(
