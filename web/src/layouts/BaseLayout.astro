@@ -5,12 +5,14 @@ import SiteFooter from "../components/SiteFooter.astro";
 
 interface Props {
   title: string;
+  heading: string;
   description?: string;
   active: "weekend" | "past" | "how";
 }
 
 const {
   title,
+  heading,
   description = "Premier League weekend probabilities — model and book side by side.",
   active,
 } = Astro.props;
@@ -34,13 +36,12 @@ const {
   </head>
   <body>
     <div class="chrome">
-      <div class="sheet">
-        <SiteHeader active={active} />
-        <main>
-          <slot />
-        </main>
-        <SiteFooter />
-      </div>
+      <SiteHeader active={active} />
+      <main>
+        <h1>{heading}</h1>
+        <slot />
+      </main>
+      <SiteFooter />
     </div>
   </body>
 </html>

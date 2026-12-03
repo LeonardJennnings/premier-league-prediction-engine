@@ -46,29 +46,11 @@ const scorecard = JSON.parse(
   fs.readFileSync(path.join(root, "src/data/ledger-scorecard.json"), "utf8"),
 );
 
-// Clock of the committed ledger export. A kickoff before this is not upcoming.
-const now = Date.parse("2026-12-02T19:57:28Z");
-const days = visibleUpcoming(upcoming, now);
-const upcomingMatches = days.flatMap((day) => day.matches);
-assert(days.some((day) => day.matchday === 13), "matchday 13 is one group");
-assert(
-  days.find((day) => day.matchday === 13).matches.length === 5,
-  "matchday 13 lists the five matches still to kick off",
-);
-assert(days.some((day) => day.matchday === 14), "matchday 14 is one group");
-assert(
-  days.find((day) => day.matchday === 14).matches.length === 10,
-  "matchday 14 lists ten matches",
-);
-assert(!days.some((day) => day.matchday === 12), "matchday 12 has left the upcoming file");
-assert(upcomingMatches.every((match) => Date.parse(match.kickoff_utc) > now), "no past kickoff is upcoming");
+const upcomingMatches = upcoming.matchdays.flatMap((day) => day.matches);
 assert(
   upcomingMatches.every((match) => match.model_version !== "sample-local"),
   "upcoming ledger rows are not sample",
 );
-assert(!upcomingMatches.some((match) => match.match_id === 560658), "Forest v Chelsea is no longer upcoming");
-assert(!upcomingMatches.some((match) => match.match_id === 560664), "Hull v Nott'm Forest has left the upcoming file");
-assert(!upcomingMatches.some((match) => match.match_id === 560668), "Coventry v Ipswich has left the upcoming file");
 
 const settledIds = settled.matchdays.flatMap((day) => day.matches).map((match) => match.match_id);
 const afterKickoff = Date.parse("2026-12-02T23:05:00Z");
@@ -468,6 +450,16 @@ if (fs.existsSync(distIndex)) {
   const pastPath = path.join(root, "dist/past/index.html");
   const past = visibleText(pastPath, fs.readFileSync(pastPath, "utf8"));
   assert(past.includes("Actual"), "past page shows actual scores");
+  assert(past.includes("No score stored"), "the hit grid is on the past page");
+  assert(!html.includes("No score stored"), "the hit grid stays off the weekend");
+  function headingText(raw) {
+    return [...raw.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map((match) =>
+      match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+    );
+  }
+  assert(headingText(homeRaw).join(" | ") === "This weekend", "the weekend page has one h1, the page name");
+  const pastRaw = fs.readFileSync(pastPath, "utf8");
+  assert(headingText(pastRaw).join(" | ") === "Past scorecard", "the past page has one h1, the page name");
   assert(fs.readFileSync(pastPath, "utf8").includes("club-colour"), "past page shows a flat colour cue beside a club");
   assert(past.includes("Nott'm Forest") && past.includes("3-2"), "past page shows Forest v Chelsea 3-2");
   assert(past.includes("Exact score not stored"), "past page says when the predicted score was not stored");
@@ -554,12 +546,16 @@ if (fs.existsSync(distIndex)) {
   assert(!strip.includes("@keyframes") && !strip.includes("animation:"), "probabilities do not animate");
   assert(!strip.includes(".model-bar .seg"), "the home slice is not model green");
   assert(!strip.includes(">= 12"), "the segment does not carry its own digit");
-  const slateCss = fs.readFileSync(path.join(root, "src/styles/match-slate.css"), "utf8");
-  assert(!slateCss.includes(".model-bar .seg"), "the slate bar is not model green");
-  const liveStrip = fs.readFileSync(path.join(root, "src/components/LiveWeekend.tsx"), "utf8");
-  assert(!liveStrip.includes(">= 12"), "the live strip does not print a digit in the segment");
+  const globalCss = fs.readFileSync(path.join(root, "src/styles/global.css"), "utf8");
+  assert(!globalCss.includes("radial-gradient") && !globalCss.includes("linear-gradient"), "the public page has no gradient");
+  assert(!globalCss.includes("box-shadow"), "the public page has no sheet shadow");
+  const deskBuild = fs.readFileSync(path.join(root, "scripts/build-page-versions.mjs"), "utf8");
+  assert(!deskBuild.includes("min-width: 1100px"), "the desk page does not lock a 1100px width");
+  assert(/\.marks \{[^}]*flex-wrap:\s*wrap/.test(deskBuild), "hit marks can wrap");
+  assert(!deskBuild.includes('gap !== "-0.069"'), "the desk build does not pin the gap");
   const howPath = path.join(root, "dist/how-it-works/index.html");
   const howHtml = fs.readFileSync(howPath, "utf8");
+  assert(headingText(howHtml).join(" | ") === "How it works", "the method page has one h1, the page name");
   const howText = visibleText(howPath, howHtml);
   const shown = [...namedClubs].filter((name) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

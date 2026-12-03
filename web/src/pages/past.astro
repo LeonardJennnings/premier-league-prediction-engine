@@ -49,13 +49,61 @@ function statusLabel(status: string): string {
   if (status === "pending") return "Pending";
   return status;
 }
+
+function callMark(call: string | null): "hit" | "miss" | "none" {
+  if (call === "hit" || call === "miss") return call;
+  return "none";
+}
+
+const played = matches.filter(
+  (match) => match.status === "settled" && match.home_goals != null && match.away_goals != null,
+);
+const callRows = [
+  ["Result", played.map((match) => callMark(gradeMatch(match, cellsForMatch(match)).resultCall))],
+  [
+    "Exact score",
+    played.map((match) => {
+      const exact = gradeMatch(match, cellsForMatch(match)).exact;
+      return callMark(exact === "not stored" ? null : exact);
+    }),
+  ],
+] as const;
+
+function callCount(calls: readonly ("hit" | "miss" | "none")[]): string {
+  const hits = calls.filter((mark) => mark === "hit").length;
+  const missing = calls.filter((mark) => mark === "none").length;
+  if (missing) return `${hits} of ${calls.length - missing}, ${missing} not stored`;
+  return `${hits} of ${calls.length}`;
+}
 ---
 
 <BaseLayout
   title="Past scorecard — Premier League Prediction Engine"
+  heading="Past scorecard"
   description="Settled Premier League matchdays, predicted against actual."
   active="past"
 >
+  <section class="grade" aria-label="Results">
+    {
+      callRows.map(([label, calls]) => (
+        <div class="grade-row">
+          <span class="grade-label">{label}</span>
+          <span class="nums">{callCount(calls)}</span>
+          <span class="marks" aria-hidden="true">
+            {calls.map((mark) => (
+              <i class:list={["mark", `is-${mark}`]} />
+            ))}
+          </span>
+        </div>
+      ))
+    }
+    <p class="grade-key">
+      <i class="mark is-hit" aria-hidden="true"></i> Hit.
+      <i class="mark is-miss" aria-hidden="true"></i> Miss.
+      <i class="mark is-none" aria-hidden="true"></i> No score stored.
+    </p>
+  </section>
+
   <p class="lead">
     Settled matches, predicted against actual.
     <span class="sub">{card.note}</span>
@@ -184,6 +232,60 @@ function statusLabel(status: string): string {
 </BaseLayout>
 
 <style>
+  .grade {
+    margin: 0 0 32px;
+  }
+  .grade-row {
+    display: grid;
+    grid-template-columns: 14rem auto;
+    justify-content: start;
+    align-items: baseline;
+    gap: 4px 16px;
+    margin-top: 16px;
+  }
+  .grade-label {
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .grade-row .nums {
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+  }
+  .marks {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .mark {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    background: var(--ink);
+  }
+  .mark.is-miss {
+    background: #b7ad9e;
+  }
+  .mark.is-none {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px #8a8175;
+  }
+  .grade-key {
+    margin: 14px 0 0;
+    color: var(--ink-soft);
+    font-size: 1rem;
+  }
+  .grade-key .mark {
+    width: 14px;
+    height: 14px;
+    margin: 0 6px 0 0;
+    vertical-align: -2px;
+  }
+  .grade-key .mark.is-miss,
+  .grade-key .mark.is-none {
+    margin-left: 14px;
+  }
   .tiles {
     list-style: none;
     margin: 0 0 32px;
