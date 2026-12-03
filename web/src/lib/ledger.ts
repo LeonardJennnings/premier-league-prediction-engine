@@ -204,14 +204,34 @@ export function kickoffMs(iso: string): number | null {
   return Number.isNaN(t) ? null : t;
 }
 
-/** Upcoming rows whose kickoff is still ahead. A played match never stays here. */
-export function visibleUpcoming(file: LedgerFile, nowMs: number): MatchdayGroup<LedgerMatch>[] {
+/**
+ * Weekend rows that are not in the settled file yet.
+ * A kickoff that has passed stays here until that match_id is settled.
+ * Postponed, cancelled, and already settled rows stay off this page.
+ */
+export function visibleUpcoming(
+  file: LedgerFile,
+  nowMs: number,
+  settledIds?: Iterable<number>,
+): MatchdayGroup<LedgerMatch>[] {
+  if (!Number.isFinite(nowMs)) return [];
+  const settled = settledIds instanceof Set ? settledIds : new Set(settledIds ?? []);
   return file.matchdays
     .map((day) => ({
       matchday: day.matchday,
-      matches: day.matches.filter((match) => stillUpcoming(match, nowMs)),
+      matches: day.matches.filter((match) => onWeekend(match, settled)),
     }))
     .filter((day) => day.matches.length > 0);
+}
+
+/** Kickoff has passed and the row still has no score. */
+export function kickedOffWithoutScore(
+  match: { kickoff_utc: string; home_goals?: number | null; away_goals?: number | null },
+  nowMs: number,
+): boolean {
+  const t = kickoffMs(match.kickoff_utc);
+  if (t == null || !Number.isFinite(nowMs) || t > nowMs) return false;
+  return match.home_goals == null && match.away_goals == null;
 }
 
 export function flattenMatches(days: MatchdayGroup<LedgerMatch>[]): LedgerMatch[] {
@@ -334,6 +354,7 @@ export function asPrediction(match: LedgerMatch): MatchPrediction {
     book_p_over_25: book?.p_over_25 ?? null,
     book_p_under_25: book?.p_under_25 ?? null,
     book_source: book?.source ?? null,
+    book_kind: book?.kind ?? null,
     published_at: "",
     as_of_date: "",
     model_version: match.model_version,
@@ -346,21 +367,25 @@ export function asPrediction(match: LedgerMatch): MatchPrediction {
   };
 }
 
-/** Over/under 2.5 log loss. The book figure uses only matches that have a closing price. */
+/**
+ * Over/under 2.5 log loss.
+ * The closing average uses only `book.kind === "closing"`.
+ * A row missing either probability is left out. With none left, the figure is not available.
+ */
 export function overUnderSummary(matches: LedgerMatch[]) {
   const rows = settledWithScore(matches);
-  const model = mean(rows.map((match) => binaryLoss(match.p_over_25, match.p_under_25, over25(match))));
-  const priced = rows.filter((match) => match.book?.p_over_25 != null);
-  const book = mean(
-    priced.map((match) =>
-      binaryLoss(match.book!.p_over_25, match.book!.p_under_25, over25(match)),
-    ),
-  );
+  const modelLosses = rows
+    .map((match) => overUnderLoss(match.p_over_25, match.p_under_25, over25(match)))
+    .filter((loss): loss is number => loss != null);
+  const closing = rows.filter((match) => match.book?.kind === "closing");
+  const bookLosses = closing
+    .map((match) => overUnderLoss(match.book?.p_over_25, match.book?.p_under_25, over25(match)))
+    .filter((loss): loss is number => loss != null);
   return {
-    match_count: rows.length,
-    model_log_loss: model,
-    closing_book_match_count: priced.length,
-    closing_book_log_loss: book,
+    match_count: modelLosses.length,
+    model_log_loss: mean(modelLosses),
+    closing_book_match_count: bookLosses.length,
+    closing_book_log_loss: mean(bookLosses),
   };
 }
 
@@ -481,6 +506,16 @@ function binaryLoss(yes: number | null, no: number | null, happened: boolean): n
   return naturalLoss(p ?? 0);
 }
 
+/** Both sides are required. A missing over or under is not a loss. */
+function overUnderLoss(
+  over: number | null | undefined,
+  under: number | null | undefined,
+  happened: boolean,
+): number | null {
+  if (over == null || under == null || Number.isNaN(over) || Number.isNaN(under)) return null;
+  return naturalLoss(happened ? over : under);
+}
+
 function resultProbability(match: LedgerMatch): number | null {
   if (match.result === "H") return match.p_home;
   if (match.result === "D") return match.p_draw;
@@ -507,12 +542,10 @@ function mean(values: number[]): number | null {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function stillUpcoming(match: LedgerMatch, nowMs: number): boolean {
+function onWeekend(match: LedgerMatch, settledIds: Set<number>): boolean {
+  if (settledIds.has(match.match_id)) return false;
   const status = match.status.toLowerCase();
-  if (status === "postponed" || status === "cancelled" || status === "settled" || status === "pending") {
-    return false;
-  }
-  const t = kickoffMs(match.kickoff_utc);
-  return t != null && t > nowMs;
+  if (status === "postponed" || status === "cancelled" || status === "settled") return false;
+  return kickoffMs(match.kickoff_utc) != null;
 }
 

@@ -6,10 +6,13 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MatchRow from "../components/MatchRow.astro";
 import upcomingFile from "../data/ledger-upcoming.json";
+import settledFile from "../data/ledger-settled.json";
 import { SAMPLE_UPCOMING } from "../lib/sample";
 import {
   asPrediction,
+  flattenMatches,
   gradeMatch,
+  kickedOffWithoutScore,
   sampleAllowed,
   visibleUpcoming,
   type LedgerFile,
@@ -17,7 +20,9 @@ import {
 import { cellsForMatch } from "../lib/score-table";
 
 const showSample = sampleAllowed(import.meta.env.PUBLIC_SHOW_SAMPLE);
-const days = visibleUpcoming(upcomingFile as LedgerFile, Date.now());
+const nowMs = Date.now();
+const settledIds = flattenMatches((settledFile as LedgerFile).matchdays).map((match) => match.match_id);
+const days = visibleUpcoming(upcomingFile as LedgerFile, nowMs, settledIds);
 const usingSample = showSample && days.length === 0;
 ---
 
@@ -53,7 +58,11 @@ const usingSample = showSample && days.length === 0;
                 Matchday {day.matchday}
               </h2>
               {day.matches.map((match) => (
-                <MatchRow match={asPrediction(match)} grade={gradeMatch(match, cellsForMatch(match))} />
+                <MatchRow
+                  match={asPrediction(match)}
+                  grade={gradeMatch(match, cellsForMatch(match))}
+                  kickedOff={kickedOffWithoutScore(match, nowMs)}
+                />
               ))}
             </section>
           ))

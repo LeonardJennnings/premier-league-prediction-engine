@@ -16,6 +16,11 @@ export function emptyStripCopy(kind: "model" | "book"): string {
   return kind === "model" ? "No model line" : "No book line";
 }
 
+/** An opening price is not labelled as the closing book. */
+export function bookStripLabel(kind: string | null | undefined): string {
+  return kind === "opening" ? "Opening" : "Book";
+}
+
 function finite(p: number | null | undefined): p is number {
   return p != null && !Number.isNaN(p);
 }

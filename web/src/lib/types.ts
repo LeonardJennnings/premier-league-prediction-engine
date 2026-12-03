@@ -21,6 +21,7 @@ export type MatchPrediction = {
   book_p_over_25: number | null;
   book_p_under_25: number | null;
   book_source: string | null;
+  book_kind?: string | null;
   published_at: string;
   as_of_date: string;
   model_version: string;

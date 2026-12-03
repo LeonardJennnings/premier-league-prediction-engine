@@ -10,9 +10,10 @@ interface Props {
   settled?: boolean;
   grade?: MatchGrade | null;
   statusLabel?: string | null;
+  kickedOff?: boolean;
 }
 
-const { match, settled = false, grade = null, statusLabel = null } = Astro.props;
+const { match, settled = false, grade = null, statusLabel = null, kickedOff = false } = Astro.props;
 const secondary = secondaryMarketsLine(match);
 const closeCall = grade?.closeCall ?? null;
 ---
@@ -90,6 +91,7 @@ const closeCall = grade?.closeCall ?? null;
     />
     <ProbabilityStrip
       kind="book"
+      bookKind={match.book_kind}
       home={match.book_p_home}
       draw={match.book_p_draw}
       away={match.book_p_away}
@@ -108,6 +110,14 @@ const closeCall = grade?.closeCall ?? null;
           {pctLabel(match.model_plus_market.p_away)}
         </span>
         . This line uses the price available before kickoff. The line above is the pure model.
+      </p>
+    )
+  }
+
+  {
+    kickedOff && !grade?.actualText && (
+      <p class="outcome">
+        <span class="actual">Kicked off, no score yet</span>
       </p>
     )
   }
