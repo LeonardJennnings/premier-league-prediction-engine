@@ -10,11 +10,15 @@ interface Props {
   settled?: boolean;
   grade?: MatchGrade | null;
   statusLabel?: string | null;
+  kickedOff?: boolean;
 }
 
-const { match, settled = false, grade = null, statusLabel = null } = Astro.props;
+const { match, settled = false, grade = null, statusLabel = null, kickedOff = false } = Astro.props;
 const secondary = secondaryMarketsLine(match);
+const closeCall = grade?.closeCall ?? null;
+const pastRow = settled || statusLabel != null;
 ---
+
 
 <article class="match">
   <div class="fixture">
@@ -23,117 +27,137 @@ const secondary = secondaryMarketsLine(match);
       {" vs "}
       <ClubName name={match.away_team} delay="0.22s" />
     </h3>
-    <span class="kick nums">{formatKickoff(match.kickoff_utc)}</span>
+    <time class="kick nums" datetime={match.kickoff_utc}>{formatKickoff(match.kickoff_utc)}</time>
   </div>
 
-  {
-    grade && (
-      <div class="forecast">
-        {grade.scoreText ? (
-          <p class="score">
-            Most likely score {grade.scoreText}
-            <span class="nums"> ({grade.scorePct})</span>
-          </p>
-        ) : (
-          <p class="score missing">No predicted score stored</p>
-        )}
-        {grade.expectedGoals && (
-          <p class="xg">Expected goals {grade.expectedGoals}</p>
-        )}
-        {grade.omittedReason && <p class="note">{grade.omittedReason}</p>}
-        {match.book_reconstructed_score && (
-          <p class="result-line">
-            Book reconstructed most likely score {match.book_reconstructed_score.home}-{match.book_reconstructed_score.away}
-            <span class="nums"> ({pctLabel(match.book_reconstructed_score.probability)})</span>
-          </p>
-        )}
-        {match.book_reconstructed_score?.label && (
-          <p class="note">{match.book_reconstructed_score.label}</p>
-        )}
-        <p class="result-line">
-          Most likely result {grade.resultName}
-          <span class="nums"> ({grade.resultPct})</span>
-        </p>
-        {grade.disagree && (
-          <p class="disagree">
-            The most likely score and the most likely result are not the same outcome.
-          </p>
-        )}
-      </div>
-    )
-  }
+  <div class="body">
+    {
+      grade && (
+        <div class="forecast">
+          {grade.actualText && <p class="actual-line">Actual {grade.actualText}</p>}
+          {closeCall ? (
+            <p class:list={["result-line", { hero: !pastRow }]}>
+              {closeCall.map((row, index) => (
+                <>
+                  {index > 0 && (index === closeCall.length - 1 ? " and " : ", ")}
+                  {row.name} <span class="nums">{row.pct}</span>
+                </>
+              ))}
+            </p>
+          ) : (
+            <p class:list={["result-line", { hero: !pastRow }]}>
+              Most likely result {grade.resultName}
+              <span class="nums"> ({grade.resultPct})</span>
+            </p>
+          )}
+          {grade.resultScoreText && grade.resultScoreLabel ? (
+            <p class="score under">
+              {grade.resultScoreLabel} {grade.resultScoreText}
+              <span class="nums"> ({grade.resultScorePct})</span>
+            </p>
+          ) : (
+            !grade.scoreText && <p class="score under missing">No predicted score stored</p>
+          )}
+          {grade.scoreText && (
+            <p class="stored">
+              Most likely score {grade.scoreText}
+              <span class="nums"> ({grade.scorePct})</span>
+            </p>
+          )}
+          {grade.expectedGoals && (
+            <p class="xg">Expected goals {grade.expectedGoals}</p>
+          )}
+          {grade.omittedReason && <p class="note">{grade.omittedReason}</p>}
+          {match.book_reconstructed_score && (
+            <p class="recon">
+              Book reconstructed most likely score {match.book_reconstructed_score.home}-{match.book_reconstructed_score.away}
+              <span class="nums"> ({pctLabel(match.book_reconstructed_score.probability)})</span>
+            </p>
+          )}
+          {match.book_reconstructed_score?.label && (
+            <p class="note">{match.book_reconstructed_score.label}</p>
+          )}
+          {grade.disagree && (
+            <p class="disagree">
+              The most likely score and the most likely result are not the same outcome.
+            </p>
+          )}
+        </div>
+      )
+    }
 
-  <div class="strips">
-    <ProbabilityStrip
-      kind="model"
-      home={match.p_home}
-      draw={match.p_draw}
-      away={match.p_away}
-    />
-    <ProbabilityStrip
-      kind="book"
-      home={match.book_p_home}
-      draw={match.book_p_draw}
-      away={match.book_p_away}
-    />
-  </div>
+    <div class="strips">
+      <ProbabilityStrip
+        kind="model"
+        home={match.p_home}
+        draw={match.p_draw}
+        away={match.p_away}
+      />
+      <ProbabilityStrip
+        kind="book"
+        bookKind={match.book_kind}
+        home={match.book_p_home}
+        draw={match.book_p_draw}
+        away={match.book_p_away}
+      />
+    </div>
 
-  <p class="secondary nums">{secondary}</p>
+    <p class="secondary nums">{secondary}</p>
 
-  {
-    match.model_plus_market && (
-      <p class="secondary">
-        Model plus market
-        <span class="nums">
-          {" "}
-          H {pctLabel(match.model_plus_market.p_home)} / D {pctLabel(match.model_plus_market.p_draw)} / A{" "}
-          {pctLabel(match.model_plus_market.p_away)}
-        </span>
-        . This line uses the price available before kickoff. The line above is the pure model.
-      </p>
-    )
-  }
-
-  {
-    (settled || statusLabel) && (
-      <p class="outcome">
-        <span class="stamp">{statusLabel ?? "Settled"}</span>
-        {grade?.actualText ? (
-          <span class="actual">Actual {grade.actualText}</span>
-        ) : (
-          <span class="actual">No score yet</span>
-        )}
-        {grade?.actualText && (
-          <span class="calls">
-            {resultLabel(match.result)}
-            {grade?.exact === "hit" && " / Exact score hit"}
-            {grade?.exact === "miss" && " / Exact score miss"}
-            {grade?.exact === "not stored" && " / Exact score not stored"}
-            {grade?.resultCall === "hit" && " / Result hit"}
-            {grade?.resultCall === "miss" && " / Result miss"}
+    {
+      match.model_plus_market && (
+        <p class="secondary">
+          Model plus market
+          <span class="nums">
+            {" "}
+            H {pctLabel(match.model_plus_market.p_home)} / D {pctLabel(match.model_plus_market.p_draw)} / A{" "}
+            {pctLabel(match.model_plus_market.p_away)}
           </span>
-        )}
-      </p>
-    )
-  }
+          . This line uses the price available before kickoff. The line above is the pure model.
+        </p>
+      )
+    }
+
+    {
+      kickedOff && !grade?.actualText && (
+        <p class="outcome">
+          <span class="actual">Kicked off, no score yet</span>
+        </p>
+      )
+    }
+
+    {
+      (settled || statusLabel) && (
+        <p class="outcome">
+          <span class="stamp">{statusLabel ?? "Settled"}</span>
+          {!grade?.actualText && <span class="actual">No score yet</span>}
+          {grade?.actualText && (
+            <span class="calls">
+              {resultLabel(match.result)}
+              {grade?.exact === "hit" && " / Exact score hit"}
+              {grade?.exact === "miss" && " / Exact score miss"}
+              {grade?.exact === "not stored" && " / Exact score not stored"}
+              {grade?.resultCall === "hit" && " / Result hit"}
+              {grade?.resultCall === "miss" && " / Result miss"}
+            </span>
+          )}
+        </p>
+      )
+    }
+  </div>
 </article>
 
 <style>
   .match {
-    padding: 18px 0 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    gap: 8px 28px;
+    padding: 22px 0 24px;
     border-top: 1px solid var(--line-soft);
   }
 
   .match:last-child {
     border-bottom: 1px solid var(--line-soft);
-  }
-
-  .fixture {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin-bottom: 12px;
   }
 
   .fixture h3 {
@@ -145,46 +169,90 @@ const secondary = secondaryMarketsLine(match);
   }
 
   .kick {
+    display: block;
+    margin-top: 8px;
     font-size: 1rem;
     color: var(--ink-soft);
-    flex-shrink: 0;
+  }
+
+  .body {
+    min-width: 0;
   }
 
   .forecast {
     margin: 0 0 12px;
   }
 
-  .score {
-    margin: 0;
-    font-size: 1.4rem;
+  .actual-line {
+    margin: 0 0 8px;
+    font-size: 1.28rem;
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-line {
+    margin: 8px 0 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .result-line.hero {
+    margin: 0;
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .result-line.hero .nums {
+    font-size: 1.35rem;
+    font-weight: 500;
+  }
+
+  .score.under {
+    margin: 8px 0 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .score.under .nums {
+    font-size: 1.05rem;
+    font-weight: 500;
   }
 
   .score.missing {
     font-size: 1.28rem;
     font-weight: 700;
+    line-height: 1.25;
   }
 
-  .result-line,
+  .stored,
   .xg,
   .note,
-  .disagree {
+  .disagree,
+  .recon {
     margin: 6px 0 0;
+    font-size: 1rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+
+  .xg {
+    margin-top: 8px;
     font-size: 1.05rem;
+    font-weight: 500;
     line-height: 1.4;
     color: var(--ink);
   }
 
-  .xg {
-    font-weight: 600;
-  }
-
-  .note,
-  .disagree {
-    color: var(--ink-soft);
-    font-weight: 400;
+  .recon {
+    margin-top: 10px;
   }
 
   .strips {
@@ -194,7 +262,7 @@ const secondary = secondaryMarketsLine(match);
 
   .secondary {
     margin: 10px 0 0;
-    font-size: 1.02rem;
+    font-size: 1rem;
     line-height: 1.45;
     color: var(--ink-soft);
   }
@@ -211,9 +279,10 @@ const secondary = secondaryMarketsLine(match);
   }
 
   .actual {
-    font-size: 1.2rem;
+    font-size: 1.45rem;
     font-weight: 700;
     letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
   }
 
   .calls {
@@ -221,23 +290,16 @@ const secondary = secondaryMarketsLine(match);
   }
 
   .stamp {
-    display: inline-block;
     font-size: 0.85rem;
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    border: 1px solid var(--line);
-    padding: 3px 8px;
-    border-radius: 2px;
     color: var(--ink-soft);
   }
 
-  @media (max-width: 560px) {
-    .fixture {
-      flex-wrap: wrap;
-    }
-    .kick {
-      width: 100%;
+  @media (max-width: 900px) {
+    .match {
+      grid-template-columns: 1fr;
     }
   }
 </style>

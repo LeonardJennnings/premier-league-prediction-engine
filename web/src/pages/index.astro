@@ -6,21 +6,27 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MatchRow from "../components/MatchRow.astro";
 import upcomingFile from "../data/ledger-upcoming.json";
+import settledFile from "../data/ledger-settled.json";
 import { SAMPLE_UPCOMING } from "../lib/sample";
 import {
   asPrediction,
+  flattenMatches,
   gradeMatch,
+  kickedOffWithoutScore,
   sampleAllowed,
   visibleUpcoming,
   type LedgerFile,
 } from "../lib/ledger";
+import { cellsForMatch } from "../lib/score-table";
 
 const showSample = sampleAllowed(import.meta.env.PUBLIC_SHOW_SAMPLE);
-const days = visibleUpcoming(upcomingFile as LedgerFile, Date.now());
+const nowMs = Date.now();
+const settledIds = flattenMatches((settledFile as LedgerFile).matchdays).map((match) => match.match_id);
+const days = visibleUpcoming(upcomingFile as LedgerFile, nowMs, settledIds);
 const usingSample = showSample && days.length === 0;
 ---
 
-<BaseLayout title="This weekend — Premier League Prediction Engine" active="weekend">
+<BaseLayout title="This weekend — Premier League Prediction Engine" heading="This weekend" active="weekend">
   <p class="lead">
     Most likely score, most likely result, and expected goals for matches still to kick off. The model is the headline. The book sits beside it when a line exists.
     <span class="sub">The most likely score and the most likely result can disagree. These numbers were stored before kickoff.</span>
@@ -52,7 +58,11 @@ const usingSample = showSample && days.length === 0;
                 Matchday {day.matchday}
               </h2>
               {day.matches.map((match) => (
-                <MatchRow match={asPrediction(match)} grade={gradeMatch(match)} />
+                <MatchRow
+                  match={asPrediction(match)}
+                  grade={gradeMatch(match, cellsForMatch(match))}
+                  kickedOff={kickedOffWithoutScore(match, nowMs)}
+                />
               ))}
             </section>
           ))

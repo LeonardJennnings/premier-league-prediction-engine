@@ -7,16 +7,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { clubColours } from "../src/lib/club-colours.ts";
+import { bookStripLabel } from "../src/lib/format.ts";
 import {
   bothTeamsSummary,
   exactScoreSummary,
+  formatNat,
   gradeMatch,
+  kickedOffWithoutScore,
   overUnderSummary,
+  publishBookGaps,
   resultHitSummary,
   runningBookGap,
   sampleAllowed,
   visibleUpcoming,
 } from "../src/lib/ledger.ts";
+import { pctWidths } from "../src/lib/metrics.ts";
+import { cellsForMatch } from "../src/lib/score-table.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -40,29 +46,68 @@ const scorecard = JSON.parse(
   fs.readFileSync(path.join(root, "src/data/ledger-scorecard.json"), "utf8"),
 );
 
-// Clock of the committed ledger export. A kickoff before this is not upcoming.
-const now = Date.parse("2026-12-02T19:57:28Z");
-const days = visibleUpcoming(upcoming, now);
-const upcomingMatches = days.flatMap((day) => day.matches);
-assert(days.some((day) => day.matchday === 13), "matchday 13 is one group");
-assert(
-  days.find((day) => day.matchday === 13).matches.length === 5,
-  "matchday 13 lists the five matches still to kick off",
-);
-assert(days.some((day) => day.matchday === 14), "matchday 14 is one group");
-assert(
-  days.find((day) => day.matchday === 14).matches.length === 10,
-  "matchday 14 lists ten matches",
-);
-assert(!days.some((day) => day.matchday === 12), "matchday 12 has left the upcoming file");
-assert(upcomingMatches.every((match) => Date.parse(match.kickoff_utc) > now), "no past kickoff is upcoming");
+const upcomingMatches = upcoming.matchdays.flatMap((day) => day.matches);
 assert(
   upcomingMatches.every((match) => match.model_version !== "sample-local"),
   "upcoming ledger rows are not sample",
 );
-assert(!upcomingMatches.some((match) => match.match_id === 560658), "Forest v Chelsea is no longer upcoming");
-assert(!upcomingMatches.some((match) => match.match_id === 560664), "Hull v Nott'm Forest has left the upcoming file");
-assert(!upcomingMatches.some((match) => match.match_id === 560668), "Coventry v Ipswich has left the upcoming file");
+
+const settledIds = settled.matchdays.flatMap((day) => day.matches).map((match) => match.match_id);
+const afterKickoff = Date.parse("2026-12-02T23:05:00Z");
+const kept = visibleUpcoming(upcoming, afterKickoff, settledIds).flatMap((day) => day.matches);
+const stayed = [
+  [560666, "Aston Villa", "Everton"],
+  [560667, "Brentford", "Arsenal"],
+  [560670, "Newcastle", "Man United"],
+  [560671, "Bournemouth", "Brighton"],
+];
+for (const [id, home, away] of stayed) {
+  const match = kept.find((row) => row.match_id === id);
+  assert(
+    match != null && match.home_team === home && match.away_team === away,
+    `${home} v ${away} stays on the weekend after kickoff`,
+  );
+  assert(match != null && kickedOffWithoutScore(match, afterKickoff), `${home} v ${away} is kicked off with no score`);
+}
+const tottenhamKept = kept.find((match) => match.match_id === 560662);
+assert(tottenhamKept != null, "Tottenham stays on the weekend");
+assert(
+  tottenhamKept != null && !kickedOffWithoutScore(tottenhamKept, afterKickoff),
+  "Tottenham has not kicked off at 23:05",
+);
+const villa = upcoming.matchdays.flatMap((day) => day.matches).find((match) => match.match_id === 560666);
+const leaked = visibleUpcoming(
+  {
+    matchdays: [
+      {
+        matchday: 13,
+        matches: [
+          {
+            ...villa,
+            match_id: 560668,
+            home_team: "Coventry",
+            away_team: "Ipswich",
+            kickoff_utc: "2026-12-01T20:00:00Z",
+          },
+        ],
+      },
+    ],
+  },
+  afterKickoff,
+  settledIds,
+);
+assert(
+  leaked.every((day) => day.matches.every((match) => match.match_id !== 560668)),
+  "Coventry leaves the weekend once that match_id is settled",
+);
+const postponedOnly = visibleUpcoming(
+  {
+    matchdays: [{ matchday: 13, matches: [{ ...villa, match_id: 9, status: "postponed" }] }],
+  },
+  afterKickoff,
+  [],
+);
+assert(postponedOnly.length === 0, "a postponed match stays off the weekend");
 
 const settledMatches = settled.matchdays.flatMap((day) => day.matches);
 const matchday11 = settledMatches.filter((match) => match.matchday === 11);
@@ -107,14 +152,142 @@ const forestGrade = gradeMatch(forest);
 assert(forestGrade.actualText === "3-2", "Forest v Chelsea finished 3-2");
 assert(forestGrade.scoreText === "1-1", "Forest stored score is 1-1");
 assert(forestGrade.exact === "miss", "Forest stored score was not the result");
+
+const chelsea = upcomingMatches.find((match) => match.home_team === "Chelsea" && match.away_team === "Liverpool");
+const chelseaGrade = chelsea ? gradeMatch(chelsea, cellsForMatch(chelsea)) : null;
+assert(
+  chelseaGrade?.closeCall?.map((row) => `${row.name} ${row.pct}`).join(" and ") === "Home 37% and Away 38%",
+  "Chelsea prints both probabilities",
+);
+assert(chelseaGrade?.resultScoreText == null && chelseaGrade?.resultScoreLabel == null, "Chelsea does not pick the away score");
+assert(chelseaGrade?.scoreText === "1-1", "Chelsea stored score stays 1-1");
+assert(chelseaGrade?.disagree === false, "Chelsea does not call a most likely result");
+const arsenal = upcoming.matchdays
+  .flatMap((day) => day.matches)
+  .find((match) => match.home_team === "Brentford" && match.away_team === "Arsenal");
+const arsenalGrade = arsenal ? gradeMatch(arsenal, cellsForMatch(arsenal)) : null;
+assert(
+  arsenalGrade?.closeCall?.map((row) => `${row.name} ${row.pct}`).join(" and ") === "Home 36% and Away 36%",
+  "Brentford prints both sides at 36%",
+);
+assert(arsenalGrade?.resultScoreLabel == null, "Brentford does not pick a score on the rounding");
+const leeds = upcomingMatches.find((match) => match.home_team === "Leeds" && match.away_team === "Ipswich");
+const leedsGrade = leeds ? gradeMatch(leeds, cellsForMatch(leeds)) : null;
+const leedsBar = leeds ? pctWidths({ home: leeds.p_home, draw: leeds.p_draw, away: leeds.p_away }) : null;
+assert(leedsGrade?.closeCall == null && leedsGrade?.resultPct === "65%", "Leeds still names Home at 65%");
+assert(leedsBar?.home === 65 && leedsBar.draw === 21 && leedsBar.away === 15, "Leeds bar uses 65, 21, 15");
+
+const tottenham = upcomingMatches.find((match) => match.home_team === "Tottenham" && match.away_team === "Fulham");
+const spurs = tottenham ? gradeMatch(tottenham, cellsForMatch(tottenham)) : null;
+assert(spurs?.resultName === "Home", "Tottenham result is Home");
+assert(spurs?.resultScoreLabel === "Most likely home score", "Tottenham labels the home score");
+assert(spurs?.resultScoreText === "1-0", "Tottenham home score is 1-0");
+assert(spurs?.scoreText === "1-1", "Tottenham stored score stays 1-1");
+assert(spurs?.disagree === true, "Tottenham says the stored score is a different outcome");
+assert(spurs?.resultScoreLabel !== "Most likely score", "the score under the result is not called the most likely score");
+
+const everton = settledMatches.find((match) => match.home_team === "Everton" && match.away_team === "Liverpool");
+const evertonGrade = everton ? gradeMatch(everton, cellsForMatch(everton)) : null;
+assert(evertonGrade?.resultScoreText === "0-1", "Everton prints 0-1 under the result");
+assert(evertonGrade?.resultScoreLabel === "Most likely away score", "Everton labels the away score");
+assert(evertonGrade?.scoreText === "1-1", "Everton stored score stays 1-1");
+assert(evertonGrade?.exact === "miss", "Everton does not call a printed 0-1 an exact hit");
+assert(evertonGrade?.disagree === true, "Everton stored score is not the away result");
+
+const missing = matchday11[0];
+const missingGrade = gradeMatch(missing, cellsForMatch(missing));
+assert(missingGrade.exact === "not stored", "a row with no stored score is not a miss");
+assert(missingGrade.disagree === false, "a missing score does not disagree");
+assert(missingGrade.resultScoreLabel == null, "a missing score is not given a result-score label");
+
+if (tottenham) {
+  const drawRow = {
+    ...tottenham,
+    p_home: 0.2,
+    p_draw: 0.6,
+    p_away: 0.2,
+    most_likely_score: { home: 1, away: 1, probability: 0.2 },
+    next_scores: [{ home: 1, away: 0, probability: 0.1 }],
+    status: "scheduled",
+    home_goals: null,
+    away_goals: null,
+    result: null,
+  };
+  const drawGrade = gradeMatch(drawRow);
+  assert(drawGrade.resultScoreLabel === "Most likely draw", "a draw result names the draw");
+  assert(drawGrade.resultScoreText === "1-1", "the draw score is the stored 1-1");
+  assert(drawGrade.disagree === false, "a stored draw does not disagree with a draw");
+  assert(drawGrade.scoreText === "1-1", "the stored score stays on a draw row");
+}
 assert(resultHitSummary(settledMatches).match_count === 21, "result hits use all 21 finished matches");
 assert(overUnderSummary(settledMatches).match_count === 21, "over/under uses all 21 finished matches");
+const totals = overUnderSummary(settledMatches);
+const finished = settledMatches.filter((match) => match.status === "settled" && match.home_goals != null);
+const openingFinished = finished.filter((match) => match.book?.kind === "opening");
+assert(
+  openingFinished.length === 1 && openingFinished[0].match_id === 560668,
+  "Coventry v Ipswich is the settled opening price",
+);
+assert(
+  totals.closing_book_match_count === finished.length - openingFinished.length,
+  "opening prices stay out of the over/under closing average",
+);
+assert(typeof totals.closing_book_log_loss === "number", "the closing over/under average is a loss");
+assert(bookStripLabel("opening") === "Opening", "an opening price is labelled Opening");
+assert(bookStripLabel("closing") === "Book", "a closing price stays Book");
+assert(bookStripLabel(null) === "Book", "a missing kind stays Book");
+const priced = finished.find((match) => match.book?.kind === "closing");
+const missingUnder = overUnderSummary([
+  {
+    ...priced,
+    book: { ...priced.book, p_over_25: 0.6, p_under_25: null },
+  },
+]);
+assert(missingUnder.closing_book_log_loss === null, "a missing under price is not a loss");
+assert(missingUnder.closing_book_match_count === 0, "a missing under price stays out of the closing count");
+assert(missingUnder.model_log_loss != null, "a complete model pair still has a loss");
+const missingOver = overUnderSummary([
+  {
+    ...priced,
+    p_over_25: null,
+    p_under_25: 0.4,
+    book: null,
+  },
+]);
+assert(missingOver.model_log_loss === null, "a missing over price is not a loss");
+assert(missingOver.match_count === 0, "a missing over price stays out of the model count");
+const openingOnly = overUnderSummary([
+  {
+    ...priced,
+    book: { ...priced.book, kind: "opening", p_over_25: 0.55, p_under_25: 0.45 },
+  },
+]);
+assert(openingOnly.closing_book_match_count === 0, "an opening price is not a closing average");
+assert(openingOnly.closing_book_log_loss === null, "an opening price is not a closing loss");
 assert(bothTeamsSummary(settledMatches).match_count === 21, "both-teams-to-score uses all 21 finished matches");
 const gap = runningBookGap(settledMatches);
 assert(gap.length === 2 && gap[1].match_count === 20, "the running gap keeps the twenty matches with a closing price");
 assert(
   Math.abs(gap[1].gap - scorecard.book_comparison.gap_model_minus_closing) < 1e-9,
   "the running gap matches the scorecard gap",
+);
+const publishes = publishBookGaps(settledMatches);
+assert(publishes.length === 2, "the closing gap is two publishes");
+assert(
+  publishes[0].matchday === 11 && publishes[0].match_count === 10,
+  "the first publish is matchday 11",
+);
+assert(
+  publishes[1].matchday === 12 && publishes[1].match_count === 10,
+  "the second publish is matchday 12",
+);
+assert(
+  Math.abs(
+    publishes[0].gap * publishes[0].match_count +
+      publishes[1].gap * publishes[1].match_count -
+      scorecard.book_comparison.gap_model_minus_closing * scorecard.book_comparison.match_count,
+  ) < 1e-9,
+  "the two publishes add up to the scorecard gap",
 );
 
 const postponed = {
@@ -126,10 +299,14 @@ const postponed = {
   result: null,
   most_likely_score: { home: 1, away: 1, probability: 0.12 },
 };
-const beforeExact = exactScoreSummary(settledMatches);
-const withPostponed = exactScoreSummary([...settledMatches, postponed]);
+const beforeExact = exactScoreSummary(settledMatches, cellsForMatch);
+const withPostponed = exactScoreSummary([...settledMatches, postponed], cellsForMatch);
 assert(withPostponed.match_count === beforeExact.match_count, "a postponed match stays out of the exact-score count");
-assert(beforeExact.match_count === 11 && beforeExact.hits === 1, "exact-score tile counts the eleven stored scores");
+assert(beforeExact.match_count === 11 && beforeExact.hits === 0, "exact-score tile grades the score printed on the row");
+assert(
+  exactScoreSummary(settledMatches).hits === beforeExact.hits,
+  "the stored top scores and the score grid pick the same printed score",
+);
 assert(scorecard.counts.postponed === 0, "scorecard prints the postponed count");
 assert(scorecard.counts.settled === 21, "scorecard prints the settled count");
 assert(scorecard.counts.pending === 4, "scorecard prints the pending count");
@@ -233,15 +410,114 @@ if (fs.existsSync(distIndex)) {
   assert(html.includes("Tottenham") && html.includes("Arsenal"), "production home shows a fixture still to kick off");
   assert(fs.readFileSync(distIndex, "utf8").includes("club-colour"), "home page shows a flat colour cue beside a club");
   assert(html.includes("Most likely score"), "production home shows a predicted score");
+  assert(html.includes("Most likely home score"), "production home names the home score");
+  function fixtureSlice(text, home, away) {
+    let from = 0;
+    while (from < text.length) {
+      const at = text.indexOf(home, from);
+      if (at < 0) return "";
+      const window = text.slice(at, at + 180);
+      if (window.includes(away)) return text.slice(at, at + 1600);
+      from = at + home.length;
+    }
+    return "";
+  }
+  const spursText = fixtureSlice(html, "Tottenham", "Fulham");
+  const resultAt = spursText.indexOf("Most likely result");
+  const homeScoreAt = spursText.indexOf("Most likely home score");
+  const storedAt = spursText.indexOf("Most likely score");
+  assert(resultAt >= 0 && homeScoreAt > resultAt, "Tottenham shows Home before the home score");
+  assert(storedAt > homeScoreAt && spursText.includes("1-1"), "Tottenham keeps 1-1 visible as the stored score");
+  assert(spursText.includes("are not the same outcome"), "Tottenham says the stored score disagrees");
+  const chelseaText = fixtureSlice(html, "Chelsea", "Liverpool");
+  const chelseaEnd = chelseaText.indexOf("Man United");
+  const chelseaOnly = chelseaEnd > 0 ? chelseaText.slice(0, chelseaEnd) : chelseaText;
+  assert(chelseaOnly.includes("37%") && chelseaOnly.includes("38%"), "Chelsea prints 37% and 38%");
+  assert(!chelseaOnly.includes("Most likely result"), "Chelsea does not say most likely result");
+  assert(!chelseaOnly.includes("Most likely away score"), "Chelsea does not pick the away score");
+  assert(chelseaOnly.includes("1-1"), "Chelsea keeps the stored 1-1");
+  const leedsText = fixtureSlice(html, "Leeds", "Ipswich");
+  assert(leedsText.includes("Most likely result") && leedsText.includes("65%"), "Leeds sentence is 65%");
+  assert(leedsText.includes("H 65 / D 21 / A 15"), "Leeds readout uses the same 65, 21, 15");
+  const homeRaw = fs.readFileSync(distIndex, "utf8");
+  const leedsAt = homeRaw.indexOf("Leeds");
+  const leedsEnd = homeRaw.indexOf("<article", leedsAt);
+  const leedsRaw = homeRaw.slice(leedsAt, leedsEnd === -1 ? leedsAt + 4000 : leedsEnd);
+  assert(leedsRaw.includes("width:65%") && leedsRaw.includes("width:21%") && leedsRaw.includes("width:15%"), "Leeds home slice is 65 wide");
+  assert(!leedsRaw.includes("width:64%"), "Leeds does not hand a point away from 65");
   assert(!html.includes("sample-local"), "production home has no sample rows");
   assert(!html.includes("127.0.0.1"), "production home does not call localhost");
   const pastPath = path.join(root, "dist/past/index.html");
   const past = visibleText(pastPath, fs.readFileSync(pastPath, "utf8"));
   assert(past.includes("Actual"), "past page shows actual scores");
+  assert(past.includes("No score stored"), "the hit grid is on the past page");
+  assert(!html.includes("No score stored"), "the hit grid stays off the weekend");
+  function headingText(raw) {
+    return [...raw.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map((match) =>
+      match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+    );
+  }
+  assert(headingText(homeRaw).join(" | ") === "This weekend", "the weekend page has one h1, the page name");
+  const pastRaw = fs.readFileSync(pastPath, "utf8");
+  assert(headingText(pastRaw).join(" | ") === "Past scorecard", "the past page has one h1, the page name");
   assert(fs.readFileSync(pastPath, "utf8").includes("club-colour"), "past page shows a flat colour cue beside a club");
   assert(past.includes("Nott'm Forest") && past.includes("3-2"), "past page shows Forest v Chelsea 3-2");
   assert(past.includes("Exact score not stored"), "past page says when the predicted score was not stored");
+  const evertonText = fixtureSlice(past, "Everton", "Liverpool");
+  assert(evertonText.includes("0-1"), "Everton prints 0-1");
+  assert(evertonText.includes("1-1"), "Everton still shows the stored 1-1");
+  assert(evertonText.includes("Most likely away score"), "Everton labels the away score");
+  assert(evertonText.includes("Exact score miss"), "Everton grades the printed 0-1 as a miss");
+  assert(!evertonText.includes("Exact score hit"), "Everton does not say exact score hit beside 0-1");
+  const cityText = fixtureSlice(past, "Man City", "Fulham");
+  assert(cityText.includes("No predicted score stored"), "matchday 11 says the score was not stored");
+  assert(!cityText.includes("are not the same outcome"), "a row with no score does not disagree");
+  assert(!past.includes("Exact score hit"), "no settled row marks an exact hit for a score it does not print");
   assert(past.includes("postponed"), "past page shows the postponed count");
+  assert(
+    past.includes(`Closing book ${formatNat(totals.closing_book_log_loss)} on ${totals.closing_book_match_count} matches`),
+    "past page counts the closing over/under matches",
+  );
+  assert(!past.includes("on the same 21 matches"), "past page does not call the opening price a closing match");
+  function articleText(html) {
+    return html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ");
+  }
+  const homeArticles = fs.readFileSync(distIndex, "utf8").split(/<article\b/).slice(1);
+  const pastArticles = fs.readFileSync(pastPath, "utf8").split(/<article\b/).slice(1);
+  function articleFor(articles, home, away) {
+    return articles.find((block) => {
+      const text = block.replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+      const at = text.indexOf(home);
+      return at >= 0 && text.slice(at, at + 1500).includes(away);
+    });
+  }
+  const builtNow = Date.now();
+  for (const match of upcoming.matchdays.flatMap((day) => day.matches)) {
+    if (settledIds.includes(match.match_id)) continue;
+    const article = articleFor(homeArticles, match.home_team, match.away_team);
+    assert(article != null, `${match.home_team} v ${match.away_team} stays on the built weekend page`);
+    if (!article) continue;
+    const text = articleText(article);
+    if (kickedOffWithoutScore(match, builtNow)) {
+      assert(text.includes("Kicked off, no score yet"), `${match.home_team} v ${match.away_team} says kicked off, no score yet`);
+    } else {
+      assert(!text.includes("Kicked off, no score yet"), `${match.home_team} v ${match.away_team} has not kicked off`);
+    }
+    if (match.book?.kind === "opening") {
+      assert(article.includes(">Opening<"), `${match.home_team} v ${match.away_team} opening price is labelled Opening`);
+    }
+  }
+  const coventryArticle = articleFor(pastArticles, "Coventry", "Ipswich");
+  assert(coventryArticle != null && coventryArticle.includes(">Opening<"), "Coventry v Ipswich is labelled Opening");
+  const forestArticle = articleFor(pastArticles, "Nott'm Forest", "Chelsea");
+  assert(
+    forestArticle != null && forestArticle.includes(">Book<") && !forestArticle.includes(">Opening<"),
+    "a closing price stays labelled Book",
+  );
   assert(!past.includes("sample-local"), "past page has no sample rows");
   assert(!past.includes("last 10") && !past.includes("last ten"), "past page has no last-10 tile");
   assert(
@@ -268,8 +544,18 @@ if (fs.existsSync(distIndex)) {
   assert(!matchRow.includes("transition") && !matchRow.includes("@keyframes"), "the score and the fixture row do not animate");
   const strip = fs.readFileSync(path.join(root, "src/components/ProbabilityStrip.astro"), "utf8");
   assert(!strip.includes("@keyframes") && !strip.includes("animation:"), "probabilities do not animate");
+  assert(!strip.includes(".model-bar .seg"), "the home slice is not model green");
+  assert(!strip.includes(">= 12"), "the segment does not carry its own digit");
+  const globalCss = fs.readFileSync(path.join(root, "src/styles/global.css"), "utf8");
+  assert(!globalCss.includes("radial-gradient") && !globalCss.includes("linear-gradient"), "the public page has no gradient");
+  assert(!globalCss.includes("box-shadow"), "the public page has no sheet shadow");
+  const deskBuild = fs.readFileSync(path.join(root, "scripts/build-page-versions.mjs"), "utf8");
+  assert(!deskBuild.includes("min-width: 1100px"), "the desk page does not lock a 1100px width");
+  assert(/\.marks \{[^}]*flex-wrap:\s*wrap/.test(deskBuild), "hit marks can wrap");
+  assert(!deskBuild.includes('gap !== "-0.069"'), "the desk build does not pin the gap");
   const howPath = path.join(root, "dist/how-it-works/index.html");
   const howHtml = fs.readFileSync(howPath, "utf8");
+  assert(headingText(howHtml).join(" | ") === "How it works", "the method page has one h1, the page name");
   const howText = visibleText(howPath, howHtml);
   const shown = [...namedClubs].filter((name) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

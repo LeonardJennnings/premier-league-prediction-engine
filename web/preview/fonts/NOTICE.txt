@@ -1,0 +1,16 @@
+These files are the Latin subsets used by the desktop previews.
+
+IBM Plex Sans and IBM Plex Mono
+Copyright 2017 IBM Corp.
+Licensed under the SIL Open Font License, Version 1.1.
+https://github.com/IBM/plex
+
+Barlow and Barlow Condensed
+Copyright 2017 The Barlow Project Authors.
+Licensed under the SIL Open Font License, Version 1.1.
+https://github.com/jpt/barlow
+
+Schibsted Grotesk
+Copyright 2022 Schibsted.
+Licensed under the SIL Open Font License, Version 1.1.
+https://github.com/schibsted/schibsted-grotesk

@@ -25,6 +25,7 @@ const peekMatches = showSample ? SAMPLE_SETTLED : settled.map(asPrediction);
 
 <BaseLayout
   title="How it works — Premier League Prediction Engine"
+  heading="How it works"
   description="Short method notes: data, goals model, walk-forward, calibration, model vs book."
   active="how"
 >
@@ -124,6 +125,14 @@ const peekMatches = showSample ? SAMPLE_SETTLED : settled.map(asPrediction);
   .slide {
     margin-bottom: 28px;
     max-width: 38em;
+  }
+  .slide :global(h2.section) {
+    margin-bottom: 8px;
+    color: var(--ink);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: none;
   }
   .slide p,
   .slide li {

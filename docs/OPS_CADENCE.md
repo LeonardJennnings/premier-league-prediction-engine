@@ -54,9 +54,9 @@ Review those three before a matchday commit. The daily ledger section below is t
 | 2 | `status=stale` or `status=empty`. Re-publish before treating the file as this week's slate |
 | 1 | The file is missing or is not an upcoming payload |
 
-`scheduled_after_kickoff` counts rows still marked `scheduled` after their kickoff. That count is the committed file ageing in place.
+`scheduled_after_kickoff` counts rows still marked `scheduled` after their kickoff.
 
-The snapshot exported on 2026-11-17 (`dc-20261108-a7b8d765`) runs from `2026-11-21T12:30:00Z` through `2026-11-23T20:00:00Z`. From 2026-11-24 onwards that file is stale until a new publish is exported. CI stays green when the snapshot is stale. Freshness is an ops signal on the old file, not a check that the ledger pages are current.
+The site no longer keeps `upcoming-snapshot.json`. A missing file exits 1. Freshness is an ops signal on that export, not a check that the ledger pages are current. CI does not require the file.
 
 ## Scorecard export
 

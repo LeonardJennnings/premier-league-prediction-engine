@@ -1,15 +1,16 @@
 ---
-import { emptyStripCopy } from "../lib/format";
+import { bookStripLabel, emptyStripCopy } from "../lib/format";
 import { pctWidths } from "../lib/metrics";
 
 interface Props {
   kind: "model" | "book";
+  bookKind?: string | null;
   home: number | null;
   draw: number | null;
   away: number | null;
 }
 
-const { kind, home, draw, away } = Astro.props;
+const { kind, bookKind = null, home, draw, away } = Astro.props;
 const missing = home == null || draw == null || away == null;
 const widths = missing
   ? { home: 0, draw: 0, away: 0 }
@@ -17,7 +18,7 @@ const widths = missing
 const h = widths.home;
 const d = widths.draw;
 const a = widths.away;
-const label = kind === "model" ? "Model" : "Book";
+const label = kind === "model" ? "Model" : bookStripLabel(bookKind);
 const aria = missing
   ? `${label} probabilities unavailable`
   : `${label} ${h} home, ${d} draw, ${a} away`;
@@ -41,9 +42,9 @@ const aria = missing
         role="img"
         aria-label={aria}
       >
-        <div class="seg home" style={`width:${h}%`}>{h >= 12 ? h : ""}</div>
-        <div class="seg draw" style={`width:${d}%`}>{d >= 12 ? d : ""}</div>
-        <div class="seg away" style={`width:${a}%`}>{a >= 12 ? a : ""}</div>
+        <div class="seg home" style={`width:${h}%`}></div>
+        <div class="seg draw" style={`width:${d}%`}></div>
+        <div class="seg away" style={`width:${a}%`}></div>
       </div>
     )
   }
@@ -62,7 +63,7 @@ const aria = missing
 <style>
   .strip-row {
     display: grid;
-    grid-template-columns: 4.6rem 1fr auto;
+    grid-template-columns: 5.6rem 1fr auto;
     align-items: center;
     gap: 10px 12px;
   }
@@ -73,6 +74,7 @@ const aria = missing
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--ink-soft);
+    white-space: nowrap;
   }
 
   .strip-label.model {
@@ -85,10 +87,6 @@ const aria = missing
     border-radius: 2px;
     overflow: hidden;
     background: var(--paper-2);
-  }
-
-  .bar.model-bar {
-    outline: 1px solid color-mix(in srgb, var(--model) 35%, transparent);
   }
 
   .bar.empty {
@@ -131,28 +129,6 @@ const aria = missing
     background: var(--away-fill);
   }
 
-  .model-bar .seg.home {
-    background: var(--model);
-  }
-  .model-bar .seg.draw {
-    background: color-mix(in srgb, var(--model) 45%, #c8d9cf);
-    color: var(--ink);
-  }
-  .model-bar .seg.away {
-    background: color-mix(in srgb, var(--model) 70%, #1a1a18);
-  }
-
-  .book-bar .seg.home {
-    background: var(--book-home);
-  }
-  .book-bar .seg.draw {
-    background: var(--book-draw);
-    color: var(--ink);
-  }
-  .book-bar .seg.away {
-    background: var(--book-away);
-  }
-
   .hd-a {
     font-size: 0.95rem;
     color: var(--ink-soft);
@@ -162,7 +138,7 @@ const aria = missing
 
   @media (max-width: 640px) {
     .strip-row {
-      grid-template-columns: 4.4rem 1fr;
+      grid-template-columns: 5.6rem 1fr;
     }
     .hd-a {
       grid-column: 1 / -1;

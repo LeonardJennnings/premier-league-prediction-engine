@@ -4,7 +4,7 @@
  */
 
 import { pctLabel } from "./format.ts";
-import { topOneXTwo, type OutcomeCode } from "./metrics.ts";
+import { closeResults, pctWidths, topOneXTwo, type OutcomeCode } from "./metrics.ts";
 import type { MatchPrediction } from "./types.ts";
 
 export type LedgerScore = {
@@ -36,6 +36,7 @@ export type LedgerMatch = {
   away_goals: number | null;
   result: OutcomeCode | null;
   most_likely_score: LedgerScore | null;
+  next_scores?: LedgerScore[] | null;
   p_home: number;
   p_draw: number;
   p_away: number;
@@ -109,10 +110,17 @@ export type ScorecardFile = {
 export type ExactCall = "hit" | "miss" | "not stored";
 
 export type MatchGrade = {
+  /** Stored most likely score: the cell with the largest probability. */
   scoreText: string | null;
   scorePct: string | null;
+  /** Best score inside the picked result. Never labelled "Most likely score". */
+  resultScoreText: string | null;
+  resultScorePct: string | null;
+  resultScoreLabel: string | null;
   resultName: string;
   resultPct: string;
+  /** Top results within one rounded point. The row prints these and does not name a winner. */
+  closeCall: { name: string; pct: string }[] | null;
   expectedGoals: string | null;
   disagree: boolean;
   omittedReason: string | null;
@@ -127,6 +135,66 @@ const RESULT_NAME: Record<OutcomeCode, string> = {
   A: "Away",
 };
 
+const RESULT_SCORE_LABEL: Record<OutcomeCode, string> = {
+  H: "Most likely home score",
+  D: "Most likely draw",
+  A: "Most likely away score",
+};
+
+export function scoreOutcome(home: number, away: number): OutcomeCode {
+  if (home > away) return "H";
+  if (home < away) return "A";
+  return "D";
+}
+
+function scoresOnRow(match: LedgerMatch, cells?: number[][] | null): LedgerScore[] {
+  if (cells && cells.length) {
+    const flat: LedgerScore[] = [];
+    cells.forEach((row, home) => {
+      row.forEach((probability, away) => {
+        if (typeof probability !== "number" || Number.isNaN(probability)) return;
+        flat.push({ home, away, probability });
+      });
+    });
+    if (flat.length) return flat;
+  }
+  return [match.most_likely_score, ...(match.next_scores ?? [])].filter(
+    (score): score is LedgerScore => score != null,
+  );
+}
+
+/** Best cell of one result. A tie keeps the lower home score, then the lower away score. */
+export function bestScoreOfResult(scores: LedgerScore[], result: OutcomeCode): LedgerScore | null {
+  let best: LedgerScore | null = null;
+  for (const score of scores) {
+    if (scoreOutcome(score.home, score.away) !== result) continue;
+    const closer =
+      !best ||
+      score.probability > best.probability + 1e-15 ||
+      (Math.abs(score.probability - best.probability) <= 1e-15 &&
+        (score.home < best.home || (score.home === best.home && score.away < best.away)));
+    if (closer) best = score;
+  }
+  return best;
+}
+
+function resultTriple(match: LedgerMatch) {
+  return { home: match.p_home, draw: match.p_draw, away: match.p_away };
+}
+
+function resultScoreOf(match: LedgerMatch, cells?: number[][] | null): LedgerScore | null {
+  if (!match.most_likely_score) return null;
+  if (closeResults(resultTriple(match)).length >= 2) return null;
+  const pick = topOneXTwo(resultTriple(match));
+  return bestScoreOfResult(scoresOnRow(match, cells), pick);
+}
+
+/** The score the row grades: the result's score when that line is printed, otherwise the stored cell. */
+function gradedScore(match: LedgerMatch, cells?: number[][] | null): LedgerScore | null {
+  if (!match.most_likely_score) return null;
+  return resultScoreOf(match, cells) ?? match.most_likely_score;
+}
+
 export function sampleAllowed(flag: string | undefined | null): boolean {
   return flag === "1";
 }
@@ -136,35 +204,56 @@ export function kickoffMs(iso: string): number | null {
   return Number.isNaN(t) ? null : t;
 }
 
-/** Upcoming rows whose kickoff is still ahead. A played match never stays here. */
-export function visibleUpcoming(file: LedgerFile, nowMs: number): MatchdayGroup<LedgerMatch>[] {
+/**
+ * Weekend rows that are not in the settled file yet.
+ * A kickoff that has passed stays here until that match_id is settled.
+ * Postponed, cancelled, and already settled rows stay off this page.
+ */
+export function visibleUpcoming(
+  file: LedgerFile,
+  nowMs: number,
+  settledIds?: Iterable<number>,
+): MatchdayGroup<LedgerMatch>[] {
+  if (!Number.isFinite(nowMs)) return [];
+  const settled = settledIds instanceof Set ? settledIds : new Set(settledIds ?? []);
   return file.matchdays
     .map((day) => ({
       matchday: day.matchday,
-      matches: day.matches.filter((match) => stillUpcoming(match, nowMs)),
+      matches: day.matches.filter((match) => onWeekend(match, settled)),
     }))
     .filter((day) => day.matches.length > 0);
+}
+
+/** Kickoff has passed and the row still has no score. */
+export function kickedOffWithoutScore(
+  match: { kickoff_utc: string; home_goals?: number | null; away_goals?: number | null },
+  nowMs: number,
+): boolean {
+  const t = kickoffMs(match.kickoff_utc);
+  if (t == null || !Number.isFinite(nowMs) || t > nowMs) return false;
+  return match.home_goals == null && match.away_goals == null;
 }
 
 export function flattenMatches(days: MatchdayGroup<LedgerMatch>[]): LedgerMatch[] {
   return days.flatMap((day) => day.matches);
 }
 
-export function gradeMatch(match: LedgerMatch): MatchGrade {
-  const pick = topOneXTwo({
-    home: match.p_home,
-    draw: match.p_draw,
-    away: match.p_away,
-  });
-  const pickP =
-    pick === "H" ? match.p_home : pick === "D" ? match.p_draw : match.p_away;
+export function gradeMatch(match: LedgerMatch, cells?: number[][] | null): MatchGrade {
+  const triple = resultTriple(match);
+  const widths = pctWidths(triple);
+  const close = closeResults(triple);
+  const near = close.length >= 2;
+  const pick = topOneXTwo(triple);
+  const pickPct = pick === "H" ? widths.home : pick === "D" ? widths.draw : widths.away;
   const score = match.most_likely_score;
-  const scoreCode = score ? scoreCodeOf(score.home, score.away) : null;
+  const scoreCode = score ? scoreOutcome(score.home, score.away) : null;
+  const resultScore = resultScoreOf(match, cells);
+  const graded = resultScore ?? score;
   const played = match.status === "settled" && match.home_goals != null && match.away_goals != null;
   let exact: ExactCall | null = null;
   if (played) {
-    if (!score) exact = "not stored";
-    else if (score.home === match.home_goals && score.away === match.away_goals) exact = "hit";
+    if (!graded) exact = "not stored";
+    else if (graded.home === match.home_goals && graded.away === match.away_goals) exact = "hit";
     else exact = "miss";
   }
   let resultCall: "hit" | "miss" | null = null;
@@ -174,13 +263,17 @@ export function gradeMatch(match: LedgerMatch): MatchGrade {
   return {
     scoreText: score ? `${score.home}-${score.away}` : null,
     scorePct: score ? pctLabel(score.probability) : null,
+    resultScoreText: resultScore ? `${resultScore.home}-${resultScore.away}` : null,
+    resultScorePct: resultScore ? pctLabel(resultScore.probability) : null,
+    resultScoreLabel: resultScore ? RESULT_SCORE_LABEL[pick] : null,
     resultName: RESULT_NAME[pick],
-    resultPct: pctLabel(pickP),
+    resultPct: `${pickPct}%`,
+    closeCall: near ? close.map((row) => ({ name: row.name, pct: `${row.pct}%` })) : null,
     expectedGoals:
       match.lambda_home != null && match.lambda_away != null
         ? `${match.lambda_home.toFixed(2)} home, ${match.lambda_away.toFixed(2)} away`
         : null,
-    disagree: scoreCode != null && scoreCode !== pick,
+    disagree: !near && scoreCode != null && scoreCode !== pick,
     omittedReason: score ? null : match.score_omitted_reason,
     actualText: played ? `${match.home_goals}-${match.away_goals}` : null,
     exact,
@@ -188,20 +281,20 @@ export function gradeMatch(match: LedgerMatch): MatchGrade {
   };
 }
 
-/** Exact-score tile. Postponed, pending, and rows with no stored score stay out. */
-export function exactScoreSummary(matches: LedgerMatch[]) {
-  const rows = matches.filter(
-    (match) =>
-      match.status === "settled" &&
-      match.home_goals != null &&
-      match.away_goals != null &&
-      match.most_likely_score != null,
-  );
+/** Exact-score tile. Grades the score printed under the result. Postponed, pending, and rows with no stored score stay out. */
+export function exactScoreSummary(
+  matches: LedgerMatch[],
+  cellsFor?: (match: LedgerMatch) => number[][] | null,
+) {
+  const rows = matches.filter((match) => {
+    if (match.status !== "settled" || match.home_goals == null || match.away_goals == null) return false;
+    return gradedScore(match, cellsFor?.(match)) != null;
+  });
   let hits = 0;
   let always = 0;
   let printed = 0;
   for (const match of rows) {
-    const score = match.most_likely_score!;
+    const score = gradedScore(match, cellsFor?.(match))!;
     if (score.home === match.home_goals && score.away === match.away_goals) hits += 1;
     if (match.home_goals === 1 && match.away_goals === 1) always += 1;
     printed += score.probability;
@@ -261,6 +354,7 @@ export function asPrediction(match: LedgerMatch): MatchPrediction {
     book_p_over_25: book?.p_over_25 ?? null,
     book_p_under_25: book?.p_under_25 ?? null,
     book_source: book?.source ?? null,
+    book_kind: book?.kind ?? null,
     published_at: "",
     as_of_date: "",
     model_version: match.model_version,
@@ -273,21 +367,25 @@ export function asPrediction(match: LedgerMatch): MatchPrediction {
   };
 }
 
-/** Over/under 2.5 log loss. The book figure uses only matches that have a closing price. */
+/**
+ * Over/under 2.5 log loss.
+ * The closing average uses only `book.kind === "closing"`.
+ * A row missing either probability is left out. With none left, the figure is not available.
+ */
 export function overUnderSummary(matches: LedgerMatch[]) {
   const rows = settledWithScore(matches);
-  const model = mean(rows.map((match) => binaryLoss(match.p_over_25, match.p_under_25, over25(match))));
-  const priced = rows.filter((match) => match.book?.p_over_25 != null);
-  const book = mean(
-    priced.map((match) =>
-      binaryLoss(match.book!.p_over_25, match.book!.p_under_25, over25(match)),
-    ),
-  );
+  const modelLosses = rows
+    .map((match) => overUnderLoss(match.p_over_25, match.p_under_25, over25(match)))
+    .filter((loss): loss is number => loss != null);
+  const closing = rows.filter((match) => match.book?.kind === "closing");
+  const bookLosses = closing
+    .map((match) => overUnderLoss(match.book?.p_over_25, match.book?.p_under_25, over25(match)))
+    .filter((loss): loss is number => loss != null);
   return {
-    match_count: rows.length,
-    model_log_loss: model,
-    closing_book_match_count: priced.length,
-    closing_book_log_loss: book,
+    match_count: modelLosses.length,
+    model_log_loss: mean(modelLosses),
+    closing_book_match_count: bookLosses.length,
+    closing_book_log_loss: mean(bookLosses),
   };
 }
 
@@ -335,6 +433,55 @@ export function runningBookGap(matches: LedgerMatch[]) {
   return points;
 }
 
+/**
+ * Model-minus-closing gap for each publish. A publish is one model version.
+ * This is not the running total: a later publish does not absorb the earlier one.
+ */
+export function publishBookGaps(matches: LedgerMatch[]) {
+  const rows = settledWithScore(matches)
+    .filter((match) => match.book?.kind === "closing" && match.result)
+    .slice()
+    .sort((a, b) => a.kickoff_utc.localeCompare(b.kickoff_utc) || a.match_id - b.match_id);
+  const groups: LedgerMatch[][] = [];
+  const index = new Map<string, number>();
+  for (const match of rows) {
+    let at = index.get(match.model_version);
+    if (at == null) {
+      at = groups.length;
+      index.set(match.model_version, at);
+      groups.push([]);
+    }
+    groups[at].push(match);
+  }
+  const points: {
+    model_version: string;
+    matchday: number | null;
+    match_count: number;
+    gap: number;
+  }[] = [];
+  for (const group of groups) {
+    let gapSum = 0;
+    let seen = 0;
+    const days = new Set<number | null>();
+    for (const match of group) {
+      const modelP = resultProbability(match);
+      const bookP = bookResultProbability(match);
+      if (modelP == null || bookP == null) continue;
+      gapSum += naturalLoss(modelP) - naturalLoss(bookP);
+      seen += 1;
+      days.add(match.matchday);
+    }
+    if (!seen) continue;
+    points.push({
+      model_version: group[0].model_version,
+      matchday: days.size === 1 ? [...days][0] : null,
+      match_count: seen,
+      gap: gapSum / seen,
+    });
+  }
+  return points;
+}
+
 export function formatNat(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return "not available";
   return value.toFixed(3);
@@ -357,6 +504,16 @@ function bothScored(match: LedgerMatch): boolean {
 function binaryLoss(yes: number | null, no: number | null, happened: boolean): number {
   const p = happened ? yes : no != null ? no : yes == null ? null : 1 - yes;
   return naturalLoss(p ?? 0);
+}
+
+/** Both sides are required. A missing over or under is not a loss. */
+function overUnderLoss(
+  over: number | null | undefined,
+  under: number | null | undefined,
+  happened: boolean,
+): number | null {
+  if (over == null || under == null || Number.isNaN(over) || Number.isNaN(under)) return null;
+  return naturalLoss(happened ? over : under);
 }
 
 function resultProbability(match: LedgerMatch): number | null {
@@ -385,17 +542,10 @@ function mean(values: number[]): number | null {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function stillUpcoming(match: LedgerMatch, nowMs: number): boolean {
+function onWeekend(match: LedgerMatch, settledIds: Set<number>): boolean {
+  if (settledIds.has(match.match_id)) return false;
   const status = match.status.toLowerCase();
-  if (status === "postponed" || status === "cancelled" || status === "settled" || status === "pending") {
-    return false;
-  }
-  const t = kickoffMs(match.kickoff_utc);
-  return t != null && t > nowMs;
+  if (status === "postponed" || status === "cancelled" || status === "settled") return false;
+  return kickoffMs(match.kickoff_utc) != null;
 }
 
-function scoreCodeOf(home: number, away: number): OutcomeCode {
-  if (home > away) return "H";
-  if (home < away) return "A";
-  return "D";
-}
