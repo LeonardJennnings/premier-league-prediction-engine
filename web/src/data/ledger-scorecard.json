@@ -11,32 +11,32 @@
   },
   "book_reconstruction": {
     "label": "our reconstruction of the book's score table from its prices, not the bookmaker's correct-score odds",
-    "match_count": 8,
-    "mean_gap": -0.05079402322425858,
-    "model_log_loss": 2.323138775963092,
-    "model_most_likely_hits": 2,
-    "reconstruction_log_loss": 2.3739327991873505,
-    "reconstruction_most_likely_hits": 3
+    "match_count": 9,
+    "mean_gap": -0.06732563787652682,
+    "model_log_loss": 2.289099800185502,
+    "model_most_likely_hits": 3,
+    "reconstruction_log_loss": 2.356425438062029,
+    "reconstruction_most_likely_hits": 4
   },
   "counts": {
     "pending": 0,
     "postponed": 0,
-    "settled": 29,
+    "settled": 30,
     "void": 0
   },
   "exact_score": {
-    "always_1_1_hits": 3,
-    "hits": 3,
-    "match_count": 19,
-    "mean_printed_probability": 0.1194028388644383
+    "always_1_1_hits": 4,
+    "hits": 4,
+    "match_count": 20,
+    "mean_printed_probability": 0.12008680893471071
   },
   "goal_error": {
-    "match_count": 19,
-    "mean_absolute_error": 1.4573988834717913
+    "match_count": 20,
+    "mean_absolute_error": 1.4088728739067358
   },
   "home_draw_away": {
-    "match_count": 29,
-    "model_log_loss": 1.0177605342154001
+    "match_count": 30,
+    "model_log_loss": 1.026281659796475
   },
   "matchdays": [
     {
@@ -57,7 +57,7 @@
       "matchday": 13,
       "pending": 0,
       "postponed": 0,
-      "settled": 9,
+      "settled": 10,
       "void": 0
     }
   ],

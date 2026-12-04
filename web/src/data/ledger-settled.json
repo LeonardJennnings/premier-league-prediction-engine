@@ -1942,6 +1942,96 @@
             }
           },
           "uses_league_average": false
+        },
+        {
+          "away_goals": 1,
+          "away_team": "Fulham",
+          "book": {
+            "captured_at": "2026-12-01T18:02:12Z",
+            "kind": "opening",
+            "p_away": 0.1894275807530872,
+            "p_draw": 0.26309386215706554,
+            "p_home": 0.5474785570898474,
+            "p_over_25": 0.5483028720626633,
+            "p_under_25": 0.4516971279373368,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
+          "home_goals": 1,
+          "home_team": "Tottenham",
+          "kickoff_utc": "2026-12-03T20:00:00Z",
+          "lambda_away": 1.0977746961830714,
+          "lambda_home": 1.389103995987609,
+          "league_average_teams": [],
+          "match_id": 560662,
+          "matchday": 13,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.0420704529291605,
+            "lambda_home": 1.7039992482795587,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.11396291850984021
+            },
+            "p_away": 0.23134462354124471,
+            "p_draw": 0.23990506725025962,
+            "p_home": 0.5286757923675204,
+            "p_over_25": 0.5175927263472597,
+            "p_under_25": 0.48240727365274033
+          },
+          "model_version": "dc-20261129-ba44c1f1-grid",
+          "most_likely_score": {
+            "away": 1,
+            "home": 1,
+            "probability": 0.13308224026988674
+          },
+          "next_scores": [
+            {
+              "away": 0,
+              "home": 1,
+              "probability": 0.10927495060618617
+            },
+            {
+              "away": 0,
+              "home": 0,
+              "probability": 0.08942481807323302
+            }
+          ],
+          "p_away": 0.29072823809692866,
+          "p_btts_no": 0.4934806971508296,
+          "p_btts_yes": 0.506501584682383,
+          "p_draw": 0.27988001048340877,
+          "p_home": 0.42937403325287493,
+          "p_over_25": 0.45281667448030727,
+          "p_under_25": 0.5471833255196927,
+          "provider_updated_at": "2026-12-04T00:20:30Z",
+          "result": "D",
+          "score_omitted_reason": null,
+          "status": "settled",
+          "totals": {
+            "0.5": {
+              "over": 0.910575181926767,
+              "under": 0.08942481807323302
+            },
+            "1.5": {
+              "over": 0.7162548933967714,
+              "under": 0.2837451066032284
+            },
+            "2.5": {
+              "over": 0.45281667448030727,
+              "under": 0.5471833255196927
+            },
+            "3.5": {
+              "over": 0.23962273228594305,
+              "under": 0.7603772677140571
+            },
+            "4.5": {
+              "over": 0.10707586425018498,
+              "under": 0.8929241357498153
+            }
+          },
+          "uses_league_average": false
         }
       ]
     }

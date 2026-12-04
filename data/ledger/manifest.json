@@ -1,8 +1,8 @@
 {
   "files": {
     "book_comparisons.jsonl": {
-      "lines": 27,
-      "sha256": "152ad03caf99f2fdc0685bee3274eb4c91dc3f24d2a7ebc50dad4826db91652e"
+      "lines": 28,
+      "sha256": "9d9d1b2d3c8ef99feadce9ff3014d9b00864a2d1baf93d3bc4066c401ca869a0"
     },
     "book_lines.jsonl": {
       "lines": 55,
@@ -13,11 +13,11 @@
       "sha256": "0394e6fb88aec462d0591806a8aea4109f77e583e5b0727d8e8db243a0f95586"
     },
     "settlements.jsonl": {
-      "lines": 38,
-      "sha256": "04ecec694f060832df9f74bbbc0be39df34a859379d31c8d68afc7882f20c4c7"
+      "lines": 40,
+      "sha256": "3aed4fa44aeab189a739bf77d9be93bc7cd490ff44bb8a370c8fb3d4da4358fb"
     }
   },
-  "generated_at": "2026-12-03T06:13:35Z",
+  "generated_at": "2026-12-04T14:19:02Z",
   "model_versions": [
     "dc-20261108-a7b8d765",
     "dc-20261123-e6a133cc-grid",
