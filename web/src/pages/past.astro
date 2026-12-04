@@ -6,7 +6,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import MatchRow from "../components/MatchRow.astro";
 import settledFile from "../data/ledger-settled.json";
 import scorecardFile from "../data/ledger-scorecard.json";
-import { pctLabel } from "../lib/format";
 import {
   asPrediction,
   bothTeamsSummary,
@@ -15,8 +14,12 @@ import {
   formatNat,
   gradeMatch,
   overUnderSummary,
-  resultHitSummary,
-  runningBookGap,
+  pairedOverUnderText,
+  publishBookGaps,
+  publishSplitText,
+  descriptiveRangeText,
+  rangeLeadText,
+  storedScoreText,
   type LedgerFile,
   type ScorecardFile,
 } from "../lib/ledger";
@@ -25,22 +28,21 @@ import { cellsForMatch } from "../lib/score-table";
 const settled = settledFile as LedgerFile;
 const card = scorecardFile as ScorecardFile;
 const matches = flattenMatches(settled.matchdays);
-const exact = exactScoreSummary(matches, cellsForMatch);
-const results = resultHitSummary(matches);
-const totals = overUnderSummary(matches);
+const exact = exactScoreSummary(matches);
 const both = bothTeamsSummary(matches);
-const running = runningBookGap(matches);
+const publishes = publishBookGaps(matches);
+const ouLine = pairedOverUnderText(overUnderSummary(matches));
 const range = card.book_comparison.range_95;
-const recon = card.book_reconstruction ?? {
-  label:
-    "our reconstruction of the book's score table from its prices, not the bookmaker's correct-score odds",
-  match_count: 0,
-  mean_gap: null,
-  model_log_loss: null,
-  reconstruction_log_loss: null,
-  model_most_likely_hits: 0,
-  reconstruction_most_likely_hits: 0,
-};
+const descriptive = descriptiveRangeText(card.book_comparison.match_count);
+const recon = card.book_reconstruction;
+const scoreline =
+  recon && recon.mean_gap != null && recon.match_count > 0
+    ? `Scoreline log loss, model minus reconstructed book, ${formatNat(recon.mean_gap)} on ${recon.match_count} matches.`
+    : null;
+const goal =
+  card.goal_error.mean_absolute_error != null
+    ? `Goal error ${formatNat(card.goal_error.mean_absolute_error)} on ${card.goal_error.match_count} matches.`
+    : null;
 
 function statusLabel(status: string): string {
   if (status === "settled") return "Settled";
@@ -58,22 +60,22 @@ function callMark(call: string | null): "hit" | "miss" | "none" {
 const played = matches.filter(
   (match) => match.status === "settled" && match.home_goals != null && match.away_goals != null,
 );
-const callRows = [
-  ["Result", played.map((match) => callMark(gradeMatch(match, cellsForMatch(match)).resultCall))],
-  [
-    "Exact score",
-    played.map((match) => {
-      const exact = gradeMatch(match, cellsForMatch(match)).exact;
-      return callMark(exact === "not stored" ? null : exact);
-    }),
-  ],
-] as const;
+const resultCalls = played.map((match) => callMark(gradeMatch(match, cellsForMatch(match)).resultCall));
 
 function callCount(calls: readonly ("hit" | "miss" | "none")[]): string {
   const hits = calls.filter((mark) => mark === "hit").length;
   const missing = calls.filter((mark) => mark === "none").length;
   if (missing) return `${hits} of ${calls.length - missing}, ${missing} not stored`;
   return `${hits} of ${calls.length}`;
+}
+
+function countSentence(counts: ScorecardFile["counts"]): string {
+  const parts: string[] = [];
+  if (counts.settled) parts.push(`${counts.settled} settled`);
+  if (counts.pending) parts.push(`${counts.pending} pending`);
+  if (counts.postponed) parts.push(`${counts.postponed} postponed`);
+  if (counts.void) parts.push(`${counts.void} void`);
+  return parts.length ? `${parts.join(". ")}.` : "";
 }
 ---
 
@@ -83,20 +85,43 @@ function callCount(calls: readonly ("hit" | "miss" | "none")[]): string {
   description="Settled Premier League matchdays, predicted against actual."
   active="past"
 >
+  <section class="record" aria-label="Short record">
+    <p class="range-lead">{rangeLeadText(range)}</p>
+    <p class="gap-num nums">{formatNat(card.book_comparison.gap_model_minus_closing)}</p>
+    <p class="gap-name">Model minus closing book, {card.book_comparison.match_count} matches.</p>
+    <p>{publishSplitText(publishes)}</p>
+    <p class="fact">{card.note}</p>
+    <p>
+      Model {formatNat(card.book_comparison.model_log_loss)}. Closing book {formatNat(card.book_comparison.closing_book_log_loss)}.
+    </p>
+    {descriptive && <p>{descriptive}</p>}
+    <p>Those closing lines were captured after kickoff from the season file. Opening prices stay out of this comparison.</p>
+  </section>
+
+  <section class="quiet" aria-label="Other figures">
+    <p>Log loss is lower when more probability sat on the outcome that happened. Each figure names its matches.</p>
+    <p>
+      Home, draw, or away log loss {formatNat(card.home_draw_away.model_log_loss)} on {card.home_draw_away.match_count} matches.
+      The closing comparison uses {card.book_comparison.match_count} matches.
+    </p>
+    {ouLine && <p>{ouLine}</p>}
+    <p>{storedScoreText(exact)}</p>
+    <p>Both teams to score, model only, {formatNat(both.model_log_loss)} on {both.match_count} matches.</p>
+    {goal && <p>{goal}</p>}
+    {scoreline && <p>{scoreline}</p>}
+    {countSentence(card.counts) && <p>{countSentence(card.counts)}</p>}
+  </section>
+
   <section class="grade" aria-label="Results">
-    {
-      callRows.map(([label, calls]) => (
-        <div class="grade-row">
-          <span class="grade-label">{label}</span>
-          <span class="nums">{callCount(calls)}</span>
-          <span class="marks" aria-hidden="true">
-            {calls.map((mark) => (
-              <i class:list={["mark", `is-${mark}`]} />
-            ))}
-          </span>
-        </div>
-      ))
-    }
+    <div class="grade-row">
+      <span class="grade-label">Result</span>
+      <span class="nums">{callCount(resultCalls)}</span>
+      <span class="marks" aria-hidden="true">
+        {resultCalls.map((mark) => (
+          <i class:list={["mark", `is-${mark}`]} />
+        ))}
+      </span>
+    </div>
     <p class="grade-key">
       <i class="mark is-hit" aria-hidden="true"></i> Hit.
       <i class="mark is-miss" aria-hidden="true"></i> Miss.
@@ -104,119 +129,12 @@ function callCount(calls: readonly ("hit" | "miss" | "none")[]): string {
     </p>
   </section>
 
-  <p class="lead">
-    Settled matches, predicted against actual.
-    <span class="sub">{card.note}</span>
-  </p>
-
-  <section aria-labelledby="counts-heading">
-    <h2 class="section" id="counts-heading">Counts</h2>
-    <ul class="tiles counts">
-      <li><span class="num nums">{card.counts.settled}</span> settled</li>
-      <li><span class="num nums">{card.counts.pending}</span> pending</li>
-      <li><span class="num nums">{card.counts.postponed}</span> postponed</li>
-      <li><span class="num nums">{card.counts.void}</span> void</li>
-    </ul>
-  </section>
-
-  <section aria-labelledby="scores-heading">
-    <h2 class="section" id="scores-heading">Scorecard</h2>
-    <p class="explain">
-      Log loss is lower when more probability sat on the outcome that happened. Every figure below names how many matches it uses. Postponed and void matches stay in the list and out of these averages.
-    </p>
-    <ul class="tiles">
-      <li>
-        <span class="num nums">{formatNat(card.home_draw_away.model_log_loss)}</span>
-        home / draw / away log loss, {card.home_draw_away.match_count} matches
-      </li>
-      <li>
-        <span class="num nums">{formatNat(card.book_comparison.gap_model_minus_closing)}</span>
-        model minus closing book, {card.book_comparison.match_count} matches
-        <span class="detail">
-          Model {formatNat(card.book_comparison.model_log_loss)}, closing book {formatNat(card.book_comparison.closing_book_log_loss)}.
-          {range && range.length === 2
-            ? ` 95% range ${formatNat(range[0])} to ${formatNat(range[1])}${
-                range[0] <= 0 && range[1] >= 0 ? ", and the range includes zero" : ""
-              }.`
-            : " No range until there are two matches."}
-          {card.book_comparison.match_count < 1140
-            ? ` This ${card.book_comparison.match_count}-match gap is descriptive.${
-                card.book_comparison.match_count < 380
-                  ? " A range on fewer than 380 settled matches is descriptive."
-                  : ""
-              }`
-            : ""}
-          {" "}Those closing lines were captured after kickoff from the season file.
-          Opening prices are not on this scorecard yet. League averages are not on this scorecard yet.
-        </span>
-      </li>
-      <li>
-        <span class="num nums">{formatNat(totals.model_log_loss)}</span>
-        over / under 2.5 log loss, {totals.match_count} matches
-        <span class="detail">
-          Closing book {formatNat(totals.closing_book_log_loss)} on {totals.closing_book_match_count} matches.
-          Opening prices and league averages are not on this scorecard yet.
-        </span>
-      </li>
-      <li>
-        <span class="num nums">{formatNat(both.model_log_loss)}</span>
-        both teams to score, model only, {both.match_count} matches
-      </li>
-      <li>
-        <span class="num nums">{formatNat(recon.mean_gap)}</span>
-        scoreline log loss, model minus reconstructed book, {recon.match_count} matches
-        <span class="detail">
-          {recon.match_count === 0
-            ? "No settled match has both scoreline log losses yet. A missing price is left out: "
-            : `Model ${formatNat(recon.model_log_loss)}, reconstructed book ${formatNat(recon.reconstruction_log_loss)}. Most likely score hits: model ${recon.model_most_likely_hits} of ${recon.match_count}, reconstructed book ${recon.reconstruction_most_likely_hits} of ${recon.match_count}. `}
-          {recon.label}
-        </span>
-      </li>
-      <li>
-        <span class="num nums">{exact.hits} of {exact.match_count}</span>
-        exact-score hits, {exact.match_count} matches
-        <span class="detail">
-          Always 1-1 would have hit {exact.always_1_1_hits} of the same {exact.match_count}.
-          Average probability printed: {exact.mean_printed_probability == null ? "not available" : pctLabel(exact.mean_printed_probability)}.
-          {exact.match_count === 0 && " Matchday 11 has no stored predicted score, so it is not in this count."}
-        </span>
-      </li>
-      <li>
-        <span class="num nums">{results.hits} of {results.match_count}</span>
-        correct result, {results.match_count} matches
-        <span class="detail">
-          Average probability of that top result: {results.mean_top_probability == null ? "not available" : pctLabel(results.mean_top_probability)}.
-        </span>
-      </li>
-      <li>
-        <span class="num nums">{formatNat(card.goal_error.mean_absolute_error)}</span>
-        goal error, {card.goal_error.match_count} matches
-        {card.goal_error.match_count === 0 && (
-          <span class="detail">Expected goals were not stored on these rows.</span>
-        )}
-      </li>
-      <li>
-        Running gap to the closing book, never restarted
-        <span class="detail">
-          {running.length === 0
-            ? "No settled match has a closing price yet."
-            : running
-                .map(
-                  (point) =>
-                    `After matchday ${point.matchday}: ${formatNat(point.gap)} over ${point.match_count} matches.`,
-                )
-                .join(" ")}
-        </span>
-      </li>
-    </ul>
-  </section>
-
   {
     settled.matchdays.map((day) => (
       <section class="slate" aria-labelledby={`md-${day.matchday}`}>
         <h2 class="section" id={`md-${day.matchday}`}>
           <a href={`/past/${day.matchday}`}>Matchday {day.matchday}</a>
-          <span class="count"> — {day.matches.length} matches</span>
+          <span class="count"> {day.matches.length} matches</span>
         </h2>
         {day.matches.map((match) => (
           <MatchRow
@@ -232,6 +150,42 @@ function callCount(calls: readonly ("hit" | "miss" | "none")[]): string {
 </BaseLayout>
 
 <style>
+  .record {
+    margin: 0 0 28px;
+    max-width: 40em;
+  }
+  .range-lead {
+    margin: 0 0 14px;
+    max-width: 16em;
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+  .gap-num {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .gap-name,
+  .record p,
+  .fact {
+    margin: 8px 0 0;
+    font-size: 1.05rem;
+    line-height: 1.45;
+  }
+  .quiet {
+    margin: 0 0 32px;
+    max-width: 40em;
+  }
+  .quiet p {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
   .grade {
     margin: 0 0 32px;
   }
@@ -286,44 +240,6 @@ function callCount(calls: readonly ("hit" | "miss" | "none")[]): string {
   .grade-key .mark.is-none {
     margin-left: 14px;
   }
-  .tiles {
-    list-style: none;
-    margin: 0 0 32px;
-    padding: 0;
-    display: grid;
-    gap: 4px 20px;
-  }
-  .tiles.counts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .tiles li {
-    border-top: 1px solid var(--line-soft);
-    padding: 12px 0 10px;
-    font-size: 1.05rem;
-    line-height: 1.4;
-  }
-  .num {
-    display: block;
-    margin-bottom: 4px;
-    font-size: 1.65rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-  }
-  .detail {
-    display: block;
-    margin-top: 6px;
-    font-size: 1rem;
-    line-height: 1.45;
-    color: var(--ink-soft);
-  }
-  .explain {
-    margin: 0 0 16px;
-    font-size: 1.05rem;
-    line-height: 1.45;
-    color: var(--ink);
-    max-width: 40em;
-  }
   .slate {
     margin-bottom: 32px;
   }
@@ -336,10 +252,5 @@ function callCount(calls: readonly ("hit" | "miss" | "none")[]): string {
   h2.section a {
     border-bottom: none;
     color: inherit;
-  }
-  @media (max-width: 560px) {
-    .tiles.counts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 </style>

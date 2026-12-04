@@ -18,10 +18,13 @@ const widths = missing
 const h = widths.home;
 const d = widths.draw;
 const a = widths.away;
+const sum = h + d + a;
+const sumNote = sum === 100 ? "" : `, ${sum}`;
+const readout = `H ${h} / D ${d} / A ${a}${sumNote}`;
 const label = kind === "model" ? "Model" : bookStripLabel(bookKind);
 const aria = missing
   ? `${label} probabilities unavailable`
-  : `${label} ${h} home, ${d} draw, ${a} away`;
+  : `${label} ${h} home, ${d} draw, ${a} away${sum === 100 ? "" : `, ${sum}`}`;
 ---
 
 <div class="strip-row">
@@ -42,9 +45,9 @@ const aria = missing
         role="img"
         aria-label={aria}
       >
-        <div class="seg home" style={`width:${h}%`}></div>
-        <div class="seg draw" style={`width:${d}%`}></div>
-        <div class="seg away" style={`width:${a}%`}></div>
+        <div class="seg home" style={`flex:0 0 ${h}%;width:${h}%`}></div>
+        <div class="seg draw" style={`flex:0 0 ${d}%;width:${d}%`}></div>
+        <div class="seg away" style={`flex:0 0 ${a}%;width:${a}%`}></div>
       </div>
     )
   }
@@ -52,7 +55,7 @@ const aria = missing
     {
       missing
         ? "H — / D — / A —"
-        : `H ${h} / D ${d} / A ${a}`
+        : readout
     }
   </span>
       </>
@@ -83,9 +86,9 @@ const aria = missing
 
   .bar {
     display: flex;
+    flex-wrap: nowrap;
     height: 1.7rem;
     border-radius: 2px;
-    overflow: hidden;
     background: var(--paper-2);
   }
 
@@ -107,15 +110,9 @@ const aria = missing
   }
 
   .seg {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-    color: #f7f5f0;
-    white-space: nowrap;
+    height: 100%;
+    flex-grow: 0;
+    flex-shrink: 0;
   }
 
   .seg.home {
@@ -123,7 +120,6 @@ const aria = missing
   }
   .seg.draw {
     background: var(--draw-fill);
-    color: var(--ink);
   }
   .seg.away {
     background: var(--away-fill);

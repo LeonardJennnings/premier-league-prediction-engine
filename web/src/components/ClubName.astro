@@ -27,10 +27,8 @@ const colours = clubColours(name);
 
 <style>
   .club {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
+    display: inline;
+    white-space: normal;
     vertical-align: middle;
   }
 
@@ -38,7 +36,8 @@ const colours = clubColours(name);
     display: inline-flex;
     width: 16px;
     height: 11px;
-    flex: 0 0 auto;
+    margin-right: 8px;
+    vertical-align: middle;
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 2px;
