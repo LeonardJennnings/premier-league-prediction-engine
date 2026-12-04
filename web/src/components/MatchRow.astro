@@ -59,7 +59,8 @@ const waiting =
           )}
           {grade.resultScoreText && grade.resultScoreLabel ? (
             <p class="score under">
-              {grade.resultScoreLabel} {grade.resultScoreText}
+              {grade.resultScoreLabel}{" "}
+              <span class="score-digits">{grade.resultScoreText}</span>
               <span class="nums"> ({grade.resultScorePct})</span>
             </p>
           ) : (
@@ -195,6 +196,18 @@ const waiting =
     font-weight: 500;
     letter-spacing: 0;
     line-height: 1.4;
+  }
+
+  .score.under .score-digits {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-line.hero + .score.under .score-digits {
+    font-size: 1.35rem;
+    line-height: 1.15;
   }
 
   .score.under .nums {
