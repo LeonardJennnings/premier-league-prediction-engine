@@ -189,12 +189,6 @@ function resultScoreOf(match: LedgerMatch, cells?: number[][] | null): LedgerSco
   return bestScoreOfResult(scoresOnRow(match, cells), pick);
 }
 
-/** The score the row grades: the result's score when that line is printed, otherwise the stored cell. */
-function gradedScore(match: LedgerMatch, cells?: number[][] | null): LedgerScore | null {
-  if (!match.most_likely_score) return null;
-  return resultScoreOf(match, cells) ?? match.most_likely_score;
-}
-
 export function sampleAllowed(flag: string | undefined | null): boolean {
   return flag === "1";
 }
@@ -248,12 +242,11 @@ export function gradeMatch(match: LedgerMatch, cells?: number[][] | null): Match
   const score = match.most_likely_score;
   const scoreCode = score ? scoreOutcome(score.home, score.away) : null;
   const resultScore = resultScoreOf(match, cells);
-  const graded = resultScore ?? score;
   const played = match.status === "settled" && match.home_goals != null && match.away_goals != null;
   let exact: ExactCall | null = null;
   if (played) {
-    if (!graded) exact = "not stored";
-    else if (graded.home === match.home_goals && graded.away === match.away_goals) exact = "hit";
+    if (!score) exact = "not stored";
+    else if (score.home === match.home_goals && score.away === match.away_goals) exact = "hit";
     else exact = "miss";
   }
   let resultCall: "hit" | "miss" | null = null;
@@ -281,29 +274,30 @@ export function gradeMatch(match: LedgerMatch, cells?: number[][] | null): Match
   };
 }
 
-/** Exact-score tile. Grades the score printed under the result. Postponed, pending, and rows with no stored score stay out. */
-export function exactScoreSummary(
-  matches: LedgerMatch[],
-  cellsFor?: (match: LedgerMatch) => number[][] | null,
-) {
+/**
+ * Exact-score tally. Grades the stored most likely score.
+ * The score printed under the result is not graded.
+ * Postponed, pending, and rows with no stored score stay out.
+ */
+export function exactScoreSummary(matches: LedgerMatch[]) {
   const rows = matches.filter((match) => {
     if (match.status !== "settled" || match.home_goals == null || match.away_goals == null) return false;
-    return gradedScore(match, cellsFor?.(match)) != null;
+    return match.most_likely_score != null;
   });
   let hits = 0;
   let always = 0;
-  let printed = 0;
+  let stored = 0;
   for (const match of rows) {
-    const score = gradedScore(match, cellsFor?.(match))!;
+    const score = match.most_likely_score!;
     if (score.home === match.home_goals && score.away === match.away_goals) hits += 1;
     if (match.home_goals === 1 && match.away_goals === 1) always += 1;
-    printed += score.probability;
+    stored += score.probability;
   }
   return {
     match_count: rows.length,
     hits,
     always_1_1_hits: always,
-    mean_printed_probability: rows.length ? printed / rows.length : null,
+    mean_stored_probability: rows.length ? stored / rows.length : null,
   };
 }
 
@@ -369,8 +363,9 @@ export function asPrediction(match: LedgerMatch): MatchPrediction {
 
 /**
  * Over/under 2.5 log loss.
- * The closing average uses only `book.kind === "closing"`.
- * A row missing either probability is left out. With none left, the figure is not available.
+ * The closing comparison uses only `book.kind === "closing"`, and only rows
+ * where both the model and the book have an over and an under. Opening prices stay out.
+ * A row missing either probability is left out.
  */
 export function overUnderSummary(matches: LedgerMatch[]) {
   const rows = settledWithScore(matches);
@@ -378,15 +373,76 @@ export function overUnderSummary(matches: LedgerMatch[]) {
     .map((match) => overUnderLoss(match.p_over_25, match.p_under_25, over25(match)))
     .filter((loss): loss is number => loss != null);
   const closing = rows.filter((match) => match.book?.kind === "closing");
-  const bookLosses = closing
-    .map((match) => overUnderLoss(match.book?.p_over_25, match.book?.p_under_25, over25(match)))
-    .filter((loss): loss is number => loss != null);
+  const paired: { model: number; book: number }[] = [];
+  for (const match of closing) {
+    const happened = over25(match);
+    const bookLoss = overUnderLoss(match.book?.p_over_25, match.book?.p_under_25, happened);
+    const modelLoss = overUnderLoss(match.p_over_25, match.p_under_25, happened);
+    if (bookLoss == null || modelLoss == null) continue;
+    paired.push({ model: modelLoss, book: bookLoss });
+  }
   return {
     match_count: modelLosses.length,
     model_log_loss: mean(modelLosses),
-    closing_book_match_count: bookLosses.length,
-    closing_book_log_loss: mean(bookLosses),
+    closing_book_match_count: paired.length,
+    closing_book_log_loss: mean(paired.map((row) => row.book)),
+    closing_model_match_count: paired.length,
+    closing_model_log_loss: mean(paired.map((row) => row.model)),
   };
+}
+
+/** The 95% range, including the clause when zero sits inside it. */
+export function rangeLeadText(range: number[] | null | undefined): string {
+  if (!range || range.length !== 2) return "No range until there are two matches.";
+  const includes = range[0] <= 0 && range[1] >= 0 ? ", and the range includes zero" : "";
+  return `95% range ${formatNat(range[0])} to ${formatNat(range[1])}${includes}.`;
+}
+
+/** Each publish on its own. A later publish does not absorb the earlier one. */
+export function publishSplitText(
+  points: { matchday: number | null; match_count: number; gap: number }[],
+): string {
+  if (!points.length) return "No settled match has a closing price yet.";
+  const word = points.length === 1 ? "publish" : "publishes";
+  const parts = points.map((row) => {
+    const name =
+      row.matchday == null
+        ? "A publish across more than one matchday, on its own,"
+        : `Matchday ${row.matchday} on its own`;
+    return `${name} is ${formatNat(row.gap)} over ${row.match_count} matches`;
+  });
+  return `${points.length} ${word}. ${parts.join(". ")}.`;
+}
+
+/** Model and closing book over/under, on the same matches. Null when either side is missing. */
+export function pairedOverUnderText(totals: {
+  closing_model_log_loss: number | null;
+  closing_model_match_count: number;
+  closing_book_log_loss: number | null;
+  closing_book_match_count: number;
+}): string | null {
+  if (
+    totals.closing_model_log_loss == null ||
+    totals.closing_book_log_loss == null ||
+    totals.closing_model_match_count !== totals.closing_book_match_count
+  ) {
+    return null;
+  }
+  return `Over 2.5 goals. Model ${formatNat(totals.closing_model_log_loss)} on ${totals.closing_model_match_count} matches. Closing book ${formatNat(totals.closing_book_log_loss)} on ${totals.closing_book_match_count} matches.`;
+}
+
+/** Exact-score line. Names the stored score, and omits a null average. */
+export function storedScoreText(summary: {
+  hits: number;
+  match_count: number;
+  always_1_1_hits: number;
+  mean_stored_probability: number | null;
+}): string {
+  const avg =
+    summary.mean_stored_probability == null
+      ? ""
+      : ` Average probability of the stored score: ${pctLabel(summary.mean_stored_probability)}.`;
+  return `Stored score ${summary.hits} of ${summary.match_count}. This grades the stored most likely score.${avg} Always saying 1-1 would have hit ${summary.always_1_1_hits} of the same ${summary.match_count}. Rows with no stored score stay out of this count.`;
 }
 
 /** Both-teams-to-score log loss for the model. The book does not price this market here. */

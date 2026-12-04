@@ -1,124 +1,43 @@
 ---
 /**
- * How-it-works — quiet slide sections (Theme 4).
- * Method outline is plain language.
- * Counted peeks bind settled-store summaries (same honesty as Past).
+ * How the numbers are made. Same sections as the desk preview.
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
-import MethodPeeks from "../components/MethodPeeks";
-import MethodDisclosure from "../components/MethodDisclosure";
-import settledFile from "../data/ledger-settled.json";
-import { SAMPLE_SETTLED } from "../lib/sample";
-import {
-  asPrediction,
-  flattenMatches,
-  sampleAllowed,
-  type LedgerFile,
-} from "../lib/ledger";
-
-const settled = flattenMatches((settledFile as LedgerFile).matchdays).filter(
-  (match) => match.status === "settled",
-);
-const showSample = sampleAllowed(import.meta.env.PUBLIC_SHOW_SAMPLE) && settled.length === 0;
-const peekMatches = showSample ? SAMPLE_SETTLED : settled.map(asPrediction);
+import { METHOD_SECTIONS } from "../lib/method-copy";
 ---
 
 <BaseLayout
   title="How it works — Premier League Prediction Engine"
   heading="How it works"
-  description="Short method notes: data, goals model, walk-forward, calibration, model vs book."
+  description="How the weekend numbers are made: data, a goals model, walk-forward checks, and the book."
   active="how"
 >
-  <p class="lead">
-    How the weekend numbers are made.
-    <span class="sub">Data, a goals model, walk-forward checks, and a book column when a line exists.</span>
-  </p>
+  {
+    METHOD_SECTIONS.map((section) => (
+      <section class="slide" aria-labelledby={section.id}>
+        <h2 class="section" id={section.id}>
+          {section.title}
+        </h2>
+        {section.paragraphs.map((text) => (
+          <p class={text.startsWith("Matchday 11") ? "quiet" : undefined}>{text}</p>
+        ))}
+      </section>
+    ))
+  }
 
-  <MethodPeeks
-    client:load
-    apiBase=""
-    initialMatches={peekMatches}
-    usingSample={showSample}
-  />
-
-  <section class="slide" aria-labelledby="s1">
-    <h2 class="section" id="s1">What you are looking at</h2>
-    <p>
-      Weekend probabilities for Premier League matches — home, draw, and away — with the book as a peer column.
-      This is a public lab ledger, not a tip sheet.
-    </p>
-  </section>
-
-  <section class="slide" aria-labelledby="s2">
-    <h2 class="section" id="s2">Data</h2>
-    <p>
-      Historical results and closing odds come from football-data.co.uk. Upcoming fixtures come from football-data.org.
-      When that free book file has no Premier League rows, the book column stays empty.
-    </p>
-  </section>
-
-  <section class="slide" aria-labelledby="s3">
-    <h2 class="section" id="s3">Goals model → scoreline grid</h2>
-    <p>
-      A goals model produces a scoreline grid. From that grid we derive 1X2, both teams to score (BTTS), and over/under 2.5.
-      Secondary markets stay under each match — not a second product.
-    </p>
-  </section>
-
-  <section class="slide" aria-labelledby="s4">
-    <h2 class="section" id="s4">Walk-forward</h2>
-    <p>
-      Walk-forward means we train only on what was knowable before each week, then score the next week cold.
-      Folds stay research truth; the public site shows calendar/weekend views of stored rows.
-    </p>
-  </section>
-
-  <section class="slide" aria-labelledby="s5">
-    <h2 class="section" id="s5">Calibration</h2>
-    <p>
-      When we say about 40%, we aim for that outcome to happen about that often over many matches.
-      Reliability curves and outcome-bucket tables teach that — not a single “accuracy” tile.
-      Rows whose version ends in -grid take home, draw, and away from the score table itself.
-      The separate home/draw/away calibration is not applied to those rows.
-      Matchday 11, published on 17 Nov 2026, keeps the probabilities from that day.
-      It has no predicted score, because none was stored then.
-    </p>
-  </section>
-
-  <section class="slide" aria-labelledby="s6">
-    <h2 class="section" id="s6">Model vs book</h2>
-    <p>
-      Book percentages are de-vigged implied probabilities, so home, draw, and away are on the same scale.
-      De-vig means removing the bookmaker margin so home / draw / away sum to 100% for fair comparison.
-      Book O/U 2.5 shows beside model O2.5 when present; book BTTS stays omitted until a source exists.
-    </p>
-  </section>
-
-  <section class="slide" aria-labelledby="s7">
-    <h2 class="section" id="s7">What we do not claim</h2>
-    <ul>
-      <li>No sure things, bankers, or ACCA theatre.</li>
-      <li>No affiliate or “bet now” CTAs on this site.</li>
-      <li>Beating the closing book is not required to ship.</li>
-      <li>Entertainment and probability literacy only — not financial advice.</li>
-    </ul>
-  </section>
-
-  <section class="slide diagram" aria-labelledby="s8">
-    <h2 class="section" id="s8">One diagram</h2>
-    <p class="flow" role="img" aria-label="Data to publish flow">
+  <section class="slide" aria-label="From the data to the page">
+    <h2 class="section" id="s8">From the data to the page</h2>
+    <p class="flow" role="img" aria-label="Data, goals model, grid to markets, publish once">
       <span>Data</span>
       <span class="arrow" aria-hidden="true">→</span>
       <span>Goals model</span>
       <span class="arrow" aria-hidden="true">→</span>
-      <span>Grid → markets</span>
+      <span>Grid to markets</span>
       <span class="arrow" aria-hidden="true">→</span>
       <span>Publish once</span>
     </p>
-    <p class="flow-note">Ledger in git. The browser never fits the model.</p>
+    <p class="flow-note">Ledger in git. The browser does not fit the model.</p>
   </section>
-
-  <MethodDisclosure client:load />
 </BaseLayout>
 
 <style>
@@ -141,9 +60,9 @@ const peekMatches = showSample ? SAMPLE_SETTLED : settled.map(asPrediction);
     line-height: 1.5;
     color: var(--ink);
   }
-  .slide ul {
-    margin: 0;
-    padding-left: 1.2em;
+  .slide p.quiet {
+    color: var(--ink-soft);
+    font-size: 1rem;
   }
   .flow {
     display: flex;
@@ -164,13 +83,5 @@ const peekMatches = showSample ? SAMPLE_SETTLED : settled.map(asPrediction);
     font-size: 1.05rem;
     font-weight: 400;
     color: var(--ink-soft);
-  }
-  :global(.method-peeks) {
-    margin-bottom: 32px;
-  }
-  :global(.method-peeks .counted) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px 36px;
   }
 </style>

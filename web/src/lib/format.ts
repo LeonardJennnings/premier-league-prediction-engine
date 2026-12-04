@@ -35,27 +35,20 @@ export function hasBookOneXTwo(match: MatchPrediction): boolean {
 }
 
 /**
- * Model BTTS + O2.5, plus book O2.5 when present.
- * Omits book BTTS (no source yet — PRD open Q). No mid-dot separators.
- * A null book source stays "no book line" — it is not labelled "book".
+ * Both teams to score and over 2.5, in words.
+ * An opening over/under price says Opening. A closing price says Book.
+ * The file name and an empty book are not repeated here. The strip already says when there is no line.
  */
 export function secondaryMarketsLine(match: MatchPrediction): string {
   const bits = [
-    `BTTS ${pctLabel(match.p_btts_yes)}`,
-    `O2.5 ${pctLabel(match.p_over_25)}`,
+    `Both teams to score ${pctLabel(match.p_btts_yes)}`,
+    `Over 2.5 goals ${pctLabel(match.p_over_25)}`,
   ];
-  const bookOver = finite(match.book_p_over_25);
-  if (bookOver) {
-    bits.push(`book O2.5 ${pctLabel(match.book_p_over_25)}`);
+  if (finite(match.book_p_over_25)) {
+    const who = match.book_kind === "opening" ? "Opening" : "Book";
+    bits.push(`${who} over 2.5 goals ${pctLabel(match.book_p_over_25)}`);
   }
-  const line = bits.join(" / ");
-  if (match.book_source) {
-    return `${line} — ${match.book_source}`;
-  }
-  if (!hasBookOneXTwo(match) && !bookOver) {
-    return `${line} — no book line`;
-  }
-  return line;
+  return `${bits.join(". ")}.`;
 }
 
 export function formatKickoff(iso: string): string {
@@ -78,14 +71,4 @@ export function resultLabel(result: string | null | undefined): string {
   if (result === "D") return "Draw";
   if (result === "A") return "Away";
   return result;
-}
-
-/**
- * Top 1X2 outcome from model probs.
- * Prefer `topOneXTwo` from `./metrics` for new call sites (tie-break documented there).
- */
-export function topOneXTwo(pHome: number, pDraw: number, pAway: number): "H" | "D" | "A" {
-  if (pHome >= pDraw && pHome >= pAway) return "H";
-  if (pDraw >= pAway) return "D";
-  return "A";
 }

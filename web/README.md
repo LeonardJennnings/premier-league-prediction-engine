@@ -47,7 +47,7 @@ npm run preview
 npm run check:metrics
 ```
 
-`check:metrics` checks the shared metric maths, the slate rules, and the ledger pages.
+`check:metrics` checks the shared metric maths and the ledger pages.
 
 ## Ownership
 

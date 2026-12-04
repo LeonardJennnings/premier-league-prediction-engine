@@ -24,48 +24,46 @@ const nowMs = Date.now();
 const settledIds = flattenMatches((settledFile as LedgerFile).matchdays).map((match) => match.match_id);
 const days = visibleUpcoming(upcomingFile as LedgerFile, nowMs, settledIds);
 const usingSample = showSample && days.length === 0;
+const heading = usingSample ? "Sample fixtures" : "This weekend";
+const title = usingSample
+  ? "Sample fixtures — Premier League Prediction Engine"
+  : "This weekend — Premier League Prediction Engine";
 ---
 
-<BaseLayout title="This weekend — Premier League Prediction Engine" heading="This weekend" active="weekend">
-  <p class="lead">
-    Most likely score, most likely result, and expected goals for matches still to kick off. The model is the headline. The book sits beside it when a line exists.
-    <span class="sub">The most likely score and the most likely result can disagree. These numbers were stored before kickoff.</span>
-  </p>
-
+<BaseLayout title={title} heading={heading} active="weekend">
   {
-    usingSample && (
-      <p class="notice" role="status">
-        <strong>Note.</strong> Sample fixtures, shown only because PUBLIC_SHOW_SAMPLE is set. This is not the ledger.
-      </p>
+    usingSample ? (
+      <p class="lead">Sample rows for 21 and 22 Nov. Not the ledger.</p>
+    ) : (
+      <p class="lead">These numbers were stored before kickoff.</p>
     )
   }
 
   {
-    usingSample
-      ? (
-          <section class="slate" aria-labelledby="weekend-heading">
-            <h2 class="section" id="weekend-heading">Sample</h2>
-            {SAMPLE_UPCOMING.map((match) => (
-              <MatchRow match={match} />
-            ))}
-          </section>
-        )
-      : days.length === 0
-        ? <p class="empty">No matches still to kick off.</p>
-        : days.map((day) => (
-            <section class="slate" aria-labelledby={`md-${day.matchday}`}>
-              <h2 class="section" id={`md-${day.matchday}`}>
-                Matchday {day.matchday}
-              </h2>
-              {day.matches.map((match) => (
-                <MatchRow
-                  match={asPrediction(match)}
-                  grade={gradeMatch(match, cellsForMatch(match))}
-                  kickedOff={kickedOffWithoutScore(match, nowMs)}
-                />
-              ))}
-            </section>
-          ))
+    usingSample ? (
+      <section class="slate">
+        {SAMPLE_UPCOMING.map((match) => (
+          <MatchRow match={match} kickedOff={kickedOffWithoutScore(match, nowMs)} />
+        ))}
+      </section>
+    ) : days.length === 0 ? (
+      <p class="empty">No matches on this weekend.</p>
+    ) : (
+      days.map((day) => (
+        <section class="slate" aria-labelledby={`md-${day.matchday}`}>
+          <h2 class="section" id={`md-${day.matchday}`}>
+            Matchday {day.matchday}
+          </h2>
+          {day.matches.map((match) => (
+            <MatchRow
+              match={asPrediction(match)}
+              grade={gradeMatch(match, cellsForMatch(match))}
+              kickedOff={kickedOffWithoutScore(match, nowMs)}
+            />
+          ))}
+        </section>
+      ))
+    )
   }
 </BaseLayout>
 

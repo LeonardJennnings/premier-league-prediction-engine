@@ -15,7 +15,6 @@ import {
   formatKickoff,
   hasBookOneXTwo,
   pctLabel,
-  resultLabel,
   secondaryMarketsLine,
 } from "../src/lib/format.ts";
 import {
@@ -27,13 +26,16 @@ import {
   gradeMatch,
   kickedOffWithoutScore,
   overUnderSummary,
+  pairedOverUnderText,
   publishBookGaps,
-  resultHitSummary,
-  runningBookGap,
+  publishSplitText,
+  rangeLeadText,
   scoreOutcome,
+  storedScoreText,
   visibleUpcoming,
 } from "../src/lib/ledger.ts";
-import { buildWaffle, homeOutcomeBuckets, pctWidths, properScores } from "../src/lib/metrics.ts";
+import { METHOD_SECTIONS } from "../src/lib/method-copy.ts";
+import { pctWidths } from "../src/lib/metrics.ts";
 import { cellsForMatch } from "../src/lib/score-table.ts";
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -46,39 +48,21 @@ const nowMs = Date.now();
 const settledMatches = flattenMatches(settledFile.matchdays);
 const settledIds = settledMatches.map((match) => match.match_id);
 const weekendDays = visibleUpcoming(upcoming, nowMs, settledIds);
-const predictions = settledMatches.map(asPrediction);
-const exact = exactScoreSummary(settledMatches, cellsForMatch);
-const results = resultHitSummary(settledMatches);
+const exact = exactScoreSummary(settledMatches);
 const totals = overUnderSummary(settledMatches);
 const both = bothTeamsSummary(settledMatches);
-const running = runningBookGap(settledMatches);
 const publishes = publishBookGaps(settledMatches);
-const scores = properScores(predictions);
-const waffle = buildWaffle(predictions);
-const buckets = homeOutcomeBuckets(predictions);
-const brierText = scores.meanBrier == null ? "not available" : scores.meanBrier.toFixed(3);
-const hitText = waffle.total > 0 ? `${waffle.hits} of ${waffle.total}` : "none settled yet";
 
 assertLedger();
 
-const recon = card.book_reconstruction ?? {
-  label: "our reconstruction of the book's score table from its prices, not the bookmaker's correct-score odds",
-  match_count: 0,
-  mean_gap: null,
-  model_log_loss: null,
-  reconstruction_log_loss: null,
-  model_most_likely_hits: 0,
-  reconstruction_most_likely_hits: 0,
-};
-
 function assertLedger() {
   const gridRows = callRows();
-  if (gridRows.length !== 2) throw new Error("result grid has an extra row");
+  if (gridRows.length !== 1 || gridRows[0][0] !== "Result") throw new Error("past grid is not one result row");
   const [, resultCalls] = gridRows[0];
-  const [, scoreCalls] = gridRows[1];
-  if (scoreCalls.length !== resultCalls.length) throw new Error("exact-score columns shifted");
   const grid = callGrid();
-  if (/Stored calls|Same size|Both teams to score|Over 2\.5/.test(grid)) throw new Error("past grid kept a removed row");
+  if (/Stored calls|Same size|Both teams to score|Over 2\.5|Exact score/.test(grid)) {
+    throw new Error("past grid kept a removed row");
+  }
   if (!grid.includes("No score stored")) throw new Error("past grid has no third mark");
   const record = recordBlock();
   const range = card.book_comparison.range_95;
@@ -92,11 +76,14 @@ function assertLedger() {
     throw new Error("the point estimate is not split by the publishes");
   }
   for (const row of publishes) {
+    if (!record.includes("on its own")) throw new Error("a publish is not shown on its own");
     if (!record.includes(formatNat(row.gap))) throw new Error("a publish gap is missing from the record");
   }
+  if ((record.match(/descriptive/g) ?? []).length > 1) throw new Error("descriptive is said twice");
+  if (record.includes("not available")) throw new Error("the record prints not available");
+  if (record.includes("The closing book has not been beaten.")) throw new Error("the record hardcodes the closing book");
   const hitsOf = (calls) => calls.filter((mark) => mark === "hit").length;
-  const missingOf = (calls) => calls.filter((mark) => mark === "none").length;
-  console.log(`calls result ${hitsOf(resultCalls)} of ${resultCalls.length}, exact ${hitsOf(scoreCalls)} of ${scoreCalls.length - missingOf(scoreCalls)}, ${missingOf(scoreCalls)} not stored`);
+  console.log(`calls result ${hitsOf(resultCalls)} of ${resultCalls.length}`);
 }
 
 function esc(value) {
@@ -126,7 +113,6 @@ function prepare(match) {
     kickoff: formatKickoff(match.kickoff_utc),
     modelWidths: widthsOf(match.p_home, match.p_draw, match.p_away),
     bookWidths: bookOk ? widthsOf(pred.book_p_home, pred.book_p_draw, pred.book_p_away) : null,
-    secondary: secondaryMarketsLine(pred),
   };
 }
 
@@ -141,13 +127,6 @@ function clubs(home, away, homeDelay, awayDelay) {
   return `<span class="club">${chip(home, homeDelay)}${esc(home)}</span> <span class="vs">vs</span> <span class="club">${chip(away, awayDelay)}${esc(away)}</span>`;
 }
 
-function reconBlock(match) {
-  const reconstructed = match.book_reconstructed_score;
-  if (!reconstructed) return "";
-  const label = reconstructed.label ? `<p class="note">${esc(reconstructed.label)}</p>` : "";
-  return `<p class="recon">Book reconstructed most likely score ${reconstructed.home}-${reconstructed.away} <span class="nums">(${esc(pctLabel(reconstructed.probability))})</span></p>${label}`;
-}
-
 const RESULT_SCORE_LABEL = {
   Home: "Most likely home score",
   Draw: "Most likely draw",
@@ -158,17 +137,25 @@ function scoreSentence(grade) {
   if (grade.resultScoreText && grade.resultScoreLabel) {
     return `<p class="score under">${esc(grade.resultScoreLabel)} ${esc(grade.resultScoreText)} <span class="nums">(${esc(grade.resultScorePct)})</span></p>`;
   }
-  if (!grade.scoreText) return `<p class="score under missing">No predicted score stored</p>`;
+  if (!grade.scoreText) {
+    const text = grade.exact === "not stored" ? "No stored score" : "No predicted score stored";
+    return `<p class="score under missing">${text}</p>`;
+  }
   return "";
 }
 
 function storedSentence(grade) {
   if (!grade.scoreText) return "";
-  return `<p class="stored">Most likely score ${esc(grade.scoreText)} <span class="nums">(${esc(grade.scorePct)})</span></p>`;
+  const note =
+    grade.exact === "hit" || grade.exact === "miss"
+      ? ` <span class="grade-note">Stored score ${grade.exact}</span>`
+      : "";
+  return `<p class="stored">Most likely score ${esc(grade.scoreText)} <span class="nums">(${esc(grade.scorePct)})</span>${note}</p>`;
 }
 
 function resultSentence(grade, rank) {
   const cls = rank === "hero" ? "result-line hero" : "result-line";
+  const note = !grade.closeCall && grade.resultCall ? ` <span class="grade-note">Result ${grade.resultCall}</span>` : "";
   if (grade.closeCall) {
     const text = grade.closeCall
       .map((row, index) => {
@@ -180,7 +167,7 @@ function resultSentence(grade, rank) {
       .join("");
     return `<p class="${cls}">${text}</p>`;
   }
-  return `<p class="${cls}">Most likely result ${esc(grade.resultName)} <span class="nums">(${esc(grade.resultPct)})</span></p>`;
+  return `<p class="${cls}">${esc(grade.resultName)} <span class="nums">${esc(grade.resultPct)}</span>${note}</p>`;
 }
 
 function underScore(grade) {
@@ -188,7 +175,7 @@ function underScore(grade) {
   if (grade.expectedGoals) parts.push(`<p class="xg">Expected goals ${esc(grade.expectedGoals)}</p>`);
   if (grade.omittedReason) parts.push(`<p class="note">${esc(grade.omittedReason)}</p>`);
   if (grade.disagree) {
-    parts.push(`<p class="disagree">The most likely score and the most likely result are not the same outcome.</p>`);
+    parts.push(`<p class="disagree">The stored score and the result are not the same outcome.</p>`);
   }
   return parts.join("");
 }
@@ -203,7 +190,7 @@ function rowForecast(vm, past) {
 
 function segments(widths) {
   return ["home", "draw", "away"]
-    .map((key) => `<span class="seg ${key}" style="width:${widths[key]}%"></span>`)
+    .map((key) => `<span class="seg ${key}" style="flex:0 0 ${widths[key]}%;width:${widths[key]}%"></span>`)
     .join("");
 }
 
@@ -213,254 +200,71 @@ function strip(kind, widths, bookKind) {
     if (kind === "book") return `<p class="no-book">No book line yet</p>`;
     return `<div class="strip-row"><span class="strip-label">Model</span><div class="bar empty" role="img" aria-label="Model probabilities unavailable"><span class="empty-copy">No model line</span></div><span class="hd-a nums">H — / D — / A —</span></div>`;
   }
-  const read = `H ${widths.home} / D ${widths.draw} / A ${widths.away}`;
-  const aria = `${label} ${widths.home} home, ${widths.draw} draw, ${widths.away} away`;
+  const sum = widths.home + widths.draw + widths.away;
+  const read = `H ${widths.home} / D ${widths.draw} / A ${widths.away}${sum === 100 ? "" : `, ${sum}`}`;
+  const aria = `${label} ${widths.home} home, ${widths.draw} draw, ${widths.away} away${sum === 100 ? "" : `, ${sum}`}`;
   return `<div class="strip-row"><span class="strip-label ${kind}">${label}</span><div class="bar ${kind}-bar" role="img" aria-label="${esc(aria)}">${segments(widths)}</div><span class="hd-a nums">${read}</span></div>`;
 }
 
 function blendLine(match) {
   const blend = match.model_plus_market;
   if (!blend) return "";
-  return `<p class="blend">Model plus market <span class="nums">H ${esc(pctLabel(blend.p_home))} / D ${esc(pctLabel(blend.p_draw))} / A ${esc(pctLabel(blend.p_away))}</span>. This line uses the price available before kickoff. The line above is the pure model.</p>`;
+  return `<p class="blend">Model plus market <span class="nums">H ${esc(pctLabel(blend.p_home))} / D ${esc(pctLabel(blend.p_draw))} / A ${esc(pctLabel(blend.p_away))}</span></p>`;
 }
 
 function marketsLine(vm) {
-  const pred = vm.pred;
-  const finite = (n) => n != null && !Number.isNaN(n);
-  const bits = [
-    `Both teams to score ${pctLabel(pred.p_btts_yes)}`,
-    `Over 2.5 goals ${pctLabel(pred.p_over_25)}`,
-  ];
-  if (finite(pred.book_p_over_25)) bits.push(`Book over 2.5 goals ${pctLabel(pred.book_p_over_25)}`);
-  const source = pred.book_source ? `<p class="source">${esc(pred.book_source)}</p>` : "";
-  return `<p class="markets nums">${esc(bits.join(" / "))}</p>${source}`;
-}
-
-function quietCalls(vm) {
-  const { match, grade } = vm;
-  const lines = [`<p class="quiet">${esc(statusLabel(match.status))}</p>`];
-  if (grade.actualText) {
-    if (grade.resultCall === "hit") lines.push(`<p class="quiet">Result hit</p>`);
-    if (grade.resultCall === "miss") lines.push(`<p class="quiet">Result miss</p>`);
-    if (grade.exact === "hit") lines.push(`<p class="quiet">Exact score hit</p>`);
-    if (grade.exact === "miss") lines.push(`<p class="quiet">Exact score miss</p>`);
-    if (grade.exact === "not stored") lines.push(`<p class="quiet">Exact score not stored</p>`);
-  } else if (match.status === "pending") {
-    lines.push(`<p class="quiet">No score yet</p>`);
-  }
-  return lines.join("");
+  return `<p class="markets nums">${esc(secondaryMarketsLine(vm.pred))}</p>`;
 }
 
 function bookQuiet(vm) {
-  return `${reconBlock(vm.match)}${blendLine(vm.match)}`;
+  return blendLine(vm.match);
 }
 
-function underRow(vm, past) {
-  const waiting =
-    !past && kickedOffWithoutScore(vm.match, nowMs)
-      ? `<p class="outcome"><span class="actual">Kicked off, no score yet</span></p>`
-      : "";
-  return `${marketsLine(vm)}${waiting}${past ? quietCalls(vm) : ""}`;
+function underRow(vm) {
+  return marketsLine(vm);
 }
 
-function rangeSentence() {
-  const range = card.book_comparison.range_95;
-  if (!range || range.length !== 2) return "No range until there are two matches.";
-  let text = `95% range ${formatNat(range[0])} to ${formatNat(range[1])}`;
-  if (range[0] <= 0 && range[1] >= 0) text += ", and the range includes zero";
-  return `${text}.`;
+function countSentence(counts) {
+  const parts = [];
+  if (counts.settled) parts.push(`${counts.settled} settled`);
+  if (counts.pending) parts.push(`${counts.pending} pending`);
+  if (counts.postponed) parts.push(`${counts.postponed} postponed`);
+  if (counts.void) parts.push(`${counts.void} void`);
+  return parts.length ? `${parts.join(". ")}.` : "";
 }
 
-function gapDetail() {
-  const book = card.book_comparison;
-  let descriptive = "";
-  if (book.match_count < 1140) {
-    descriptive = ` This ${book.match_count}-match gap is descriptive.`;
-    if (book.match_count < 380) descriptive += " A range on fewer than 380 settled matches is descriptive.";
-  }
-  return `Model ${formatNat(book.model_log_loss)}, closing book ${formatNat(book.closing_book_log_loss)}. ${rangeSentence()}${descriptive} Those closing lines were captured after kickoff from the season file. Opening prices are not on this scorecard yet. League averages are not on this scorecard yet.`;
+function scorelineSentence() {
+  const recon = card.book_reconstruction;
+  if (!recon || recon.mean_gap == null || !recon.match_count) return "";
+  return `<p>Scoreline log loss, model minus reconstructed book, ${esc(formatNat(recon.mean_gap))} on ${recon.match_count} matches.</p>`;
 }
 
-function reconDetail() {
-  if (recon.match_count === 0) {
-    return `No settled match has both scoreline log losses yet. A missing price is left out: ${recon.label}`;
-  }
-  return `Model ${formatNat(recon.model_log_loss)}, reconstructed book ${formatNat(recon.reconstruction_log_loss)}. Most likely score hits: model ${recon.model_most_likely_hits} of ${recon.match_count}, reconstructed book ${recon.reconstruction_most_likely_hits} of ${recon.match_count}. ${recon.label}`;
+function goalSentence() {
+  if (card.goal_error.mean_absolute_error == null) return "";
+  return `<p>Goal error ${esc(formatNat(card.goal_error.mean_absolute_error))} on ${card.goal_error.match_count} matches.</p>`;
 }
-
-function runningDetail() {
-  if (!running.length) return "No settled match has a closing price yet.";
-  return running.map((point) => `After matchday ${point.matchday}: ${formatNat(point.gap)} over ${point.match_count} matches.`).join(" ");
-}
-
-function exactDetail() {
-  const printed = exact.mean_printed_probability == null ? "not available" : pctLabel(exact.mean_printed_probability);
-  return `Always 1-1 would have hit ${exact.always_1_1_hits} of the same ${exact.match_count}. Average probability printed: ${printed}. Matchday 11 has no stored predicted score, so it is not in this count.`;
-}
-
-function scoreTiles() {
-  const goalDetail = card.goal_error.match_count === 0 ? "Expected goals were not stored on these rows." : "";
-  return [
-    {
-      num: formatNat(card.home_draw_away.model_log_loss),
-      label: `home / draw / away log loss, ${card.home_draw_away.match_count} matches`,
-    },
-    {
-      cls: "gap",
-      num: formatNat(card.book_comparison.gap_model_minus_closing),
-      label: `model minus closing book, ${card.book_comparison.match_count} matches`,
-      detail: gapDetail(),
-    },
-    {
-      num: formatNat(totals.model_log_loss),
-      label: `over / under 2.5 log loss, ${totals.match_count} matches`,
-      detail: `Closing book ${formatNat(totals.closing_book_log_loss)} on ${totals.closing_book_match_count} matches. Opening prices and league averages are not on this scorecard yet.`,
-    },
-    {
-      num: formatNat(both.model_log_loss),
-      label: `both teams to score, model only, ${both.match_count} matches`,
-    },
-    {
-      num: formatNat(recon.mean_gap),
-      label: `scoreline log loss, model minus reconstructed book, ${recon.match_count} matches`,
-      detail: reconDetail(),
-    },
-    {
-      num: `${exact.hits} of ${exact.match_count}`,
-      label: `exact-score hits, ${exact.match_count} matches`,
-      detail: exactDetail(),
-    },
-    {
-      num: `${results.hits} of ${results.match_count}`,
-      label: `correct result, ${results.match_count} matches`,
-      detail: `Average probability of that top result: ${results.mean_top_probability == null ? "not available" : pctLabel(results.mean_top_probability)}.`,
-    },
-    {
-      num: formatNat(card.goal_error.mean_absolute_error),
-      label: `goal error, ${card.goal_error.match_count} matches`,
-      detail: goalDetail,
-    },
-    {
-      cls: "running",
-      label: "Running gap to the closing book, never restarted",
-      detail: runningDetail(),
-    },
-  ];
-}
-
-function countsHtml() {
-  const counts = [
-    [card.counts.settled, "settled"],
-    [card.counts.pending, "pending"],
-    [card.counts.postponed, "postponed"],
-    [card.counts.void, "void"],
-  ];
-  const items = counts.map(([num, label]) => `<li><span class="num nums">${num}</span> ${label}</li>`).join("");
-  return `<section class="counts" aria-labelledby="counts-heading"><h2 class="section" id="counts-heading">Counts</h2><ul class="count-row">${items}</ul></section>`;
-}
-
-function tilesHtml() {
-  const items = scoreTiles()
-    .map((tile) => {
-      const num = tile.num ? `<span class="num nums">${esc(tile.num)}</span>` : "";
-      const detail = tile.detail ? `<span class="detail">${esc(tile.detail)}</span>` : "";
-      return `<li class="${tile.cls ?? ""}">${num}<span class="tile-label">${esc(tile.label)}</span>${detail}</li>`;
-    })
-    .join("");
-  return `<section class="scorecard" aria-labelledby="scores-heading"><h2 class="section" id="scores-heading">Scorecard</h2><p class="explain">Log loss is lower when more probability sat on the outcome that happened. Every figure below names how many matches it uses. Postponed and void matches stay in the list and out of these averages.</p><ul class="tiles">${items}</ul></section>`;
-}
-
-function waffleHtml() {
-  const cells = waffle.cells
-    .map((cell) => {
-      const word = cell.hit ? "Hit" : "Miss";
-      return `<span class="cell ${cell.hit ? "is-hit" : "is-miss"}" title="${esc(cell.title)}"><i></i><span>${word}</span></span>`;
-    })
-    .join("");
-  return `<section class="waffle" aria-labelledby="waffle-heading"><h2 class="section" id="waffle-heading">Results</h2><p class="explain">One cell per settled match, in the order the ledger stored them. A filled cell is a result hit. An open cell is a result miss. Hits and misses are the same size.</p><div class="cells">${cells}</div><p class="caption nums">${waffle.hits} result hits / ${waffle.misses} result misses / ${waffle.total} settled matches</p></section>`;
-}
-
-function bucketHtml() {
-  const rows = buckets.rows
-    .map(
-      (row) =>
-        `<tr><td class="nums">${esc(row.bucket)}</td><td class="nums">${esc(row.predictedShare)}</td><td class="nums">${esc(row.observedShare)}</td><td class="nums">${esc(row.n)}</td></tr>`,
-    )
-    .join("");
-  const w = 440;
-  const h = 280;
-  const pad = 28;
-  const x = (p) => pad + p * (w - pad * 2);
-  const y = (p) => h - pad - p * (h - pad * 2);
-  const dots = buckets.points
-    .map((point) => `<circle cx="${x(point.predicted).toFixed(1)}" cy="${y(point.observed).toFixed(1)}" r="5"><title>${esc(`${Math.round(point.predicted * 100)}% predicted, ${Math.round(point.observed * 100)}% observed, ${point.n} matches`)}</title></circle>`)
-    .join("");
-  const svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Reliability curve of predicted versus observed home-win rate"><line class="guide" x1="${x(0)}" y1="${y(0)}" x2="${x(1)}" y2="${y(1)}" />${dots}</svg>`;
-  return `<div class="buckets"><p class="explain">When the model gave home this chance, how often the result was home. ${buckets.n} settled matches. When the page says about 40%, that outcome should happen about that often over many matches.</p>${svg}<table><caption class="explain">Each band names its match count. The curve is the same counts.</caption><thead><tr><th>Home chance</th><th>Predicted share</th><th>How often home</th><th>Matches</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-}
-
-const METHOD = [
-  ["s1", "What you are looking at", [
-    "Weekend probabilities for Premier League matches: home, draw, and away, with the book beside the model when a line exists.",
-    "This is a public lab ledger, not a tip sheet.",
-  ]],
-  ["s2", "Data", [
-    "Historical results and closing odds come from football-data.co.uk. Upcoming fixtures come from football-data.org.",
-    "When that free book file has no Premier League rows, the book column stays empty.",
-  ]],
-  ["s3", "Goals model", [
-    "A goals model produces a scoreline grid. Home, draw, and away are the sums of that table.",
-    "The most likely score is the cell with the largest probability. The most likely result is the largest of home, draw, and away. The two can disagree.",
-    "Both teams to score, and over and under 2.5, are other sums of the same table.",
-    "Matchday 11, published on 17 Nov 2026, keeps the probabilities from that day. It has no predicted score, because none was stored then.",
-  ]],
-  ["s4", "Walk-forward", [
-    "Training uses only what was knowable before each week. The next week is scored cold.",
-    "Publish writes a row once. The ledger is in git. The browser never fits the model.",
-  ]],
-  ["s5", "Calibration", [
-    "When the page says about 40%, that outcome should happen about that often over many matches.",
-    "The separate home, draw, and away calibration is not applied to rows taken from the score table.",
-  ]],
-  ["s6", "Model and the book", [
-    "De-vig means the bookmaker margin is removed, so home, draw, and away sum to 100% and sit on the same scale as the model.",
-  ]],
-];
 
 function methodBody() {
-  const slides = METHOD.map(([id, title, paragraphs]) => {
-    const body = paragraphs
-      .map((text) => `<p class="${text.startsWith("Matchday 11") ? "quiet" : ""}">${text}</p>`)
+  const slides = METHOD_SECTIONS.map((section) => {
+    const body = section.paragraphs
+      .map((text) => `<p class="${text.startsWith("Matchday 11") ? "quiet" : ""}">${esc(text)}</p>`)
       .join("");
-    return `<section class="slide still" aria-labelledby="${id}"><h2 class="section" id="${id}">${title}</h2>${body}</section>`;
+    return `<section class="slide still" aria-labelledby="${section.id}"><h2 class="section" id="${section.id}">${esc(section.title)}</h2>${body}</section>`;
   }).join("");
-  const claims = `<section class="slide claims still" aria-labelledby="s7"><h2 class="section" id="s7">What we do not claim</h2><ul><li>There are no sure things, bankers, or accumulator theatre.</li><li>There is no affiliate link and no control that asks anyone to act.</li><li>Beating the closing book is not required to ship.</li><li>Entertainment and probability literacy only. Not financial advice.</li></ul></section>`;
-  const diagram = `<section class="slide diagram" aria-label="Data to publish flow"><p class="flow" role="img" aria-label="Data, goals model, grid to markets, publish once"><span>Data</span><span class="arrow" aria-hidden="true">→</span><span>Goals model</span><span class="arrow" aria-hidden="true">→</span><span>Grid to markets</span><span class="arrow" aria-hidden="true">→</span><span>Publish once</span></p><p class="flow-note">Ledger in git. The browser never fits the model.</p></section>`;
-  const captions = `<p class="caption">Mean Brier, home, draw, or away, ${esc(brierText)}.</p><p class="caption">Correct result ${esc(hitText)}.</p>`;
-  return `<p class="method-fact">How the weekend numbers are made.</p>${slides}${claims}${diagram}${captions}`;
-}
-
-function publishSentence() {
-  if (!publishes.length) return "No settled match has a closing price yet.";
-  const word = publishes.length === 1 ? "publish" : "publishes";
-  const parts = publishes.map((row) => {
-    const name = row.matchday == null ? "A publish across more than one matchday" : `Matchday ${row.matchday}`;
-    return `${name} is ${formatNat(row.gap)} over ${row.match_count} matches`;
-  });
-  return `${publishes.length} ${word}. ${parts.join(". ")}.`;
+  const flow = `<section class="slide still" aria-labelledby="s8"><h2 class="section" id="s8">From the data to the page</h2><p class="flow" role="img" aria-label="Data, goals model, grid to markets, publish once"><span>Data</span><span class="arrow" aria-hidden="true">→</span><span>Goals model</span><span class="arrow" aria-hidden="true">→</span><span>Grid to markets</span><span class="arrow" aria-hidden="true">→</span><span>Publish once</span></p><p class="flow-note">Ledger in git. The browser does not fit the model.</p></section>`;
+  return `${slides}${flow}`;
 }
 
 function recordBlock() {
   const book = card.book_comparison;
-  const printed = exact.mean_printed_probability == null ? "not available" : pctLabel(exact.mean_printed_probability);
-  const points = running
-    .map((point) => `After matchday ${point.matchday}, ${formatNat(point.gap)} over ${point.match_count} matches.`)
-    .join(" ");
-  return `<section class="record" aria-label="Short record"><p class="range-lead">${esc(rangeSentence())}</p><p class="gap-num nums">${esc(formatNat(book.gap_model_minus_closing))}</p><p class="gap-name">Model minus closing book, ${book.match_count} matches.</p><p>${esc(publishSentence())}</p><p class="fact">This is a small number of matches, and a week cannot show skill.</p><p>Model ${esc(formatNat(book.model_log_loss))}. Closing book ${esc(formatNat(book.closing_book_log_loss))}.</p><p>This ${book.match_count}-match gap is descriptive. A range on fewer than 380 settled matches is descriptive.</p><p>Those closing lines were captured after kickoff from the season file. Opening prices are not on this scorecard yet. League averages are not on this scorecard yet.</p></section><section class="quiet-record"><p>Log loss is lower when more probability sat on the outcome that happened. Every figure names how many matches it uses. Postponed and void matches stay in the list and out of these averages.</p><p>Home, draw, or away log loss ${esc(formatNat(card.home_draw_away.model_log_loss))}, ${card.home_draw_away.match_count} matches.</p><p>Exact score ${exact.hits} of ${exact.match_count}. Always saying 1-1 would have hit ${exact.always_1_1_hits} of the same ${exact.match_count}. Average probability printed: ${esc(printed)}. Matchday 11 has no stored predicted score, so it is not in this count.</p><p>Correct result ${results.hits} of ${results.match_count}.</p><p>Goal error ${esc(formatNat(card.goal_error.mean_absolute_error))}, ${card.goal_error.match_count} matches.</p><p>${card.counts.settled} settled. ${card.counts.pending} pending.</p><p>No settled match has both scoreline log losses yet. A missing price is left out.</p><p>The running gap to the closing book is never restarted. Each point names the matchday and the match count so far. ${points}</p></section>`;
+  const descriptive = book.match_count < 380 ? `<p>A range on ${book.match_count} settled matches is descriptive.</p>` : "";
+  const ou = pairedOverUnderText(totals);
+  const counts = countSentence(card.counts);
+  return `<section class="record" aria-label="Short record"><p class="range-lead">${esc(rangeLeadText(book.range_95))}</p><p class="gap-num nums">${esc(formatNat(book.gap_model_minus_closing))}</p><p class="gap-name">Model minus closing book, ${book.match_count} matches.</p><p>${esc(publishSplitText(publishes))}</p><p class="fact">${esc(card.note)}</p><p>Model ${esc(formatNat(book.model_log_loss))}. Closing book ${esc(formatNat(book.closing_book_log_loss))}.</p>${descriptive}<p>Those closing lines were captured after kickoff from the season file. Opening prices stay out of this comparison.</p></section><section class="quiet-record"><p>Log loss is lower when more probability sat on the outcome that happened. Each figure names its matches.</p><p>Home, draw, or away log loss ${esc(formatNat(card.home_draw_away.model_log_loss))} on ${card.home_draw_away.match_count} matches. The closing comparison uses ${book.match_count} matches.</p>${ou ? `<p>${esc(ou)}</p>` : ""}<p>${esc(storedScoreText(exact))}</p><p>Both teams to score, model only, ${esc(formatNat(both.model_log_loss))} on ${both.match_count} matches.</p>${goalSentence()}${scorelineSentence()}${counts ? `<p>${esc(counts)}</p>` : ""}</section>`;
 }
 
 function weekendSections(renderMatch, delays) {
-  if (!weekendDays.length) return `<p class="empty">No matches still to kick off.</p>`;
+  if (!weekendDays.length) return `<p class="empty">No matches on this weekend.</p>`;
   return weekendDays
     .map((day) => {
       const rows = day.matches.map((match) => renderMatch(prepare(match), false, delays)).join("");
@@ -478,13 +282,19 @@ function pastSections(renderMatch, delays) {
     .join("");
 }
 
-function fixtureBlock(vm, delays) {
-  return `<div class="fixture"><h3>${clubs(vm.match.home_team, vm.match.away_team, delays[0], delays[1])}</h3><time class="nums" datetime="${esc(vm.match.kickoff_utc)}">${esc(vm.kickoff)}</time></div>`;
+function fixtureBlock(vm, delays, past) {
+  const waiting =
+    !past && kickedOffWithoutScore(vm.match, nowMs)
+      ? `<p class="status">Kicked off, no score yet</p>`
+      : past && !vm.grade.actualText
+        ? `<p class="status">No score yet</p>`
+        : "";
+  return `<div class="fixture"><h3>${clubs(vm.match.home_team, vm.match.away_team, delays[0], delays[1])}</h3><time class="nums" datetime="${esc(vm.match.kickoff_utc)}">${esc(vm.kickoff)}</time>${waiting}</div>`;
 }
 
 function renderDesk(vm, past, delays) {
-  const body = `<div class="body">${rowForecast(vm, past)}${strip("model", vm.modelWidths)}${strip("book", vm.bookWidths, vm.match.book?.kind)}${bookQuiet(vm)}${underRow(vm, past)}</div>`;
-  return `<article class="match">${fixtureBlock(vm, delays)}${body}</article>`;
+  const body = `<div class="body">${rowForecast(vm, past)}${strip("model", vm.modelWidths)}${strip("book", vm.bookWidths, vm.match.book?.kind)}${bookQuiet(vm)}${underRow(vm)}</div>`;
+  return `<article class="match">${fixtureBlock(vm, delays, past)}${body}</article>`;
 }
 
 function callMark(value) {
@@ -497,16 +307,10 @@ function callRows() {
     (match) => match.status === "settled" && match.home_goals != null && match.away_goals != null,
   );
   const result = [];
-  const score = [];
   for (const match of played) {
-    const grade = gradeMatch(match, cellsForMatch(match));
-    result.push(callMark(grade.resultCall));
-    score.push(callMark(grade.exact === "not stored" ? "none" : grade.exact));
+    result.push(callMark(gradeMatch(match, cellsForMatch(match)).resultCall));
   }
-  return [
-    ["Result", result],
-    ["Exact score", score],
-  ];
+  return [["Result", result]];
 }
 
 function callGrid() {
@@ -526,8 +330,7 @@ function callGrid() {
 }
 
 const LEAD = {
-  weekend: `<p class="lead still">Matches still to kick off.<span class="sub">These numbers were stored before kickoff.</span></p>`,
-  past: `<p class="lead still">Settled matches, predicted against actual.</p>`,
+  weekend: `<p class="lead still">These numbers were stored before kickoff.</p>`,
 };
 
 const VERSIONS = [
@@ -542,7 +345,7 @@ const VERSIONS = [
       return `${LEAD.weekend}${weekendSections(renderDesk, this.delays)}`;
     },
     past() {
-      return `${callGrid()}${LEAD.past}${recordBlock()}${pastSections(renderDesk, this.delays)}`;
+      return `${recordBlock()}${callGrid()}${pastSections(renderDesk, this.delays)}`;
     },
     how() {
       return methodBody();
@@ -614,7 +417,7 @@ function writeVersion(version) {
   for (const day of settledFile.matchdays) {
     const rows = day.matches.map((match) => version.render(prepare(match), true, version.delays)).join("");
     const slate = `<section class="slate"><div class="matches">${rows}</div></section>`;
-    const body = `<p class="lead still">Matchday ${day.matchday}, predicted against actual.<span class="sub">${day.matches.length} matches. A Monday game stays with this round.</span></p><p class="back"><a href="past.html">All matchdays</a></p>${slate}`;
+    const body = `<p class="lead still">Matchday ${day.matchday}, predicted against actual.<span class="sub">${day.matches.length} matches.</span></p><p class="back"><a href="past.html">All matchdays</a></p>${slate}`;
     const file = `matchday-${day.matchday}.html`;
     const html = shell({
       css: version.css,
@@ -723,29 +526,31 @@ const shared = `
   h2.section { margin: 0 0 14px; font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   h2.section a { border-bottom: none; }
   .count { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
-  .club { display: inline-flex; align-items: center; gap: 8px; }
+  .club { display: inline; white-space: normal; }
+  .status { margin: 8px 0 0; font-size: 1.05rem; font-weight: 500; line-height: 1.4; color: var(--ink-soft); }
+  .grade-note { font-size: 1rem; font-weight: 500; color: var(--ink-soft); }
   .vs { font-weight: 500; }
-  .chip { display: inline-flex; width: 36px; height: 20px; overflow: hidden; gap: 1px; border: 1px solid var(--ink); border-radius: 2px; background: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); flex: 0 0 auto; transform-origin: center; animation: chip-pulse 0.9s ease both; animation-delay: var(--d, 0s); }
+  .chip { display: inline-flex; width: 36px; height: 20px; margin-right: 8px; overflow: hidden; gap: 1px; border: 1px solid var(--ink); border-radius: 2px; background: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); vertical-align: -3px; transform-origin: center; animation: chip-pulse 0.9s ease both; animation-delay: var(--d, 0s); }
   .chip i { display: block; flex: 1 1 0; min-width: 0; }
   .fixture h3, .fix { font-size: 1.28rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
   .forecast .score { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .forecast .score .nums { font-size: 1.3rem; font-weight: 500; }
-  .forecast .score.under { margin-top: 8px; font-size: 1.15rem; font-weight: 600; }
-  .forecast .score.under .nums { font-size: 1.05rem; }
-  .forecast .score.missing { font-size: 1.28rem; line-height: 1.25; }
-  .actual-line { margin: 0 0 8px; font-size: 1.28rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .forecast .score.under { margin-top: 8px; font-size: 1.05rem; font-weight: 500; }
+  .forecast .score.under .nums { font-size: 1rem; font-weight: 500; }
+  .forecast .score.missing { font-size: 1.05rem; font-weight: 500; line-height: 1.4; color: var(--ink-soft); }
+  .actual-line { margin: 0 0 8px; font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
   .xg, .actual { font-variant-numeric: tabular-nums; }
   .result-line { margin: 8px 0 0; font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
   .result-line.hero { margin: 0; font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
-  .result-line.hero .nums { font-size: 1.35rem; font-weight: 500; }
+  .result-line.hero .nums { font-size: inherit; font-weight: 700; }
   .xg { margin: 8px 0 0; font-size: 1.05rem; font-weight: 500; line-height: 1.4; }
   .recon { margin: 10px 0 0; font-size: 1rem; font-weight: 400; line-height: 1.4; color: var(--ink-soft); }
   .note, .disagree, .markets, .blend, .source, .quiet, .stored { margin: 6px 0 0; font-size: 1rem; line-height: 1.45; color: var(--ink-soft); }
   .method-fact { margin: 0 0 28px; max-width: 16em; font-size: 2.05rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
   .record { margin: 0 0 20px; }
-  .record .range-lead { margin: 0 0 14px; max-width: 16em; font-size: 2.05rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
-  .record .fact { margin: 0 0 12px; max-width: 28em; color: var(--ink-soft); font-size: 1.08rem; font-weight: 400; line-height: 1.4; }
-  .record .gap-num { margin: 0; font-size: 2.15rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .record .range-lead { margin: 0 0 14px; max-width: 16em; font-size: 1.85rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+  .record .fact { margin: 0 0 12px; max-width: 28em; color: var(--ink); font-size: 1.05rem; font-weight: 400; line-height: 1.4; }
+  .record .gap-num { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
   .record .gap-name { margin: 6px 0 14px; max-width: 36em; font-size: 1.05rem; font-weight: 500; letter-spacing: 0; line-height: 1.35; }
   .record p { max-width: 40em; margin: 0 0 8px; font-size: 1.05rem; }
   .quiet-record { margin: 0 0 36px; }
@@ -756,11 +561,11 @@ const shared = `
   .strip-row { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin-top: 8px; }
   .strip-label { font-size: 0.9rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
   .strip-label.model { color: var(--model); }
-  .bar { display: flex; height: 1.7rem; overflow: hidden; border-radius: 2px; background: var(--paper-2); }
-  .seg { display: flex; align-items: center; justify-content: center; min-width: 0; color: #f7f5f0; font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-  .seg.home { background: #2a2a28; }
-  .seg.draw { background: #c4bfb4; color: var(--ink); }
-  .seg.away { background: #6e6a62; }
+  .bar { display: flex; flex-wrap: nowrap; height: 1.7rem; border-radius: 2px; background: var(--paper-2); }
+  .seg { height: 100%; flex-grow: 0; flex-shrink: 0; }
+  .seg.home { background: #c4bfb4; }
+  .seg.draw { background: #8a847b; }
+  .seg.away { background: #5c5853; }
   .hd-a { min-width: 11em; color: var(--ink-soft); font-size: 0.95rem; text-align: right; white-space: nowrap; }
   .no-book, .empty-copy { margin: 8px 0 0; color: var(--ink-soft); font-size: 1rem; }
   .outcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 10px; margin: 12px 0 0; font-size: 1.05rem; }
@@ -809,7 +614,7 @@ function cssDesk() {
   }
   body { font-family: var(--font-sans); color: var(--ink); background: var(--paper); }
   .wrap { max-width: 1128px; margin: 0 auto; padding: 36px 32px 72px; }
-  .match { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 8px 28px; padding: 22px 0 24px; border-top: 1px solid var(--line-soft); }
+  .match { display: grid; grid-template-columns: minmax(12rem, 0.9fr) minmax(0, 1.4fr); gap: 8px 28px; padding: 22px 0 24px; border-top: 1px solid var(--line-soft); }
   .match:last-child { border-bottom: 1px solid var(--line-soft); }
   .fixture h3 { margin: 0; }
   .fixture time { display: block; margin-top: 8px; color: var(--ink-soft); font-size: 1rem; }
@@ -869,27 +674,13 @@ if (weekendHtml.includes(".model-bar .seg") || weekendHtml.includes("background:
 if (!weekendHtml.includes(".strip-label.model { color: var(--model)")) {
   throw new Error("the model word lost its green");
 }
-const chelseaAt = weekendHtml.indexOf("Chelsea");
-const chelseaEnd = weekendHtml.indexOf("<article", chelseaAt);
-const chelseaBlock = weekendHtml.slice(chelseaAt, chelseaEnd);
-if (!chelseaBlock.includes("Liverpool")) throw new Error("Chelsea block missed Liverpool");
-if (!chelseaBlock.includes('Home <span class="nums">37%</span> and Away <span class="nums">38%</span>')) {
-  throw new Error("Chelsea does not print both probabilities on the large line");
+if (weekendHtml.includes("Most likely result")) throw new Error("the weekend still says Most likely result");
+if (/<span class="seg [^"]*>\d/.test(weekendHtml)) throw new Error("a digit is inside a bar");
+if (weekendHtml.includes("still to kick off")) throw new Error("the weekend says the list is still to kick off");
+if (weekendHtml.includes("fixtures.csv") || weekendHtml.includes("BTTS") || weekendHtml.includes("book O2.5")) {
+  throw new Error("market jargon is still on the weekend");
 }
-if (chelseaBlock.includes("Most likely result") || chelseaBlock.includes("Most likely away score")) {
-  throw new Error("Chelsea still crowns the away side");
-}
-const leedsAt = weekendHtml.indexOf("Leeds");
-const leedsEnd = weekendHtml.indexOf("<article", leedsAt);
-const leedsBlock = weekendHtml.slice(leedsAt, leedsEnd);
-if (!leedsBlock.includes("Ipswich")) throw new Error("Leeds block missed Ipswich");
-if (!leedsBlock.includes("Most likely result Home <span class=\"nums\">(65%)</span>")) {
-  throw new Error("Leeds sentence is not 65%");
-}
-if (!leedsBlock.includes("width:65%") || !leedsBlock.includes("H 65 / D 21 / A 15")) {
-  throw new Error("Leeds bar does not use 65, 21, 15");
-}
-if (/<span class="seg [^"]*">\d/.test(leedsBlock)) throw new Error("a digit is inside the Leeds bar");
+if (weekendHtml.includes("#2a2a28")) throw new Error("the home slice is still the dark ink");
 
 function articleBlocks(html) {
   return html.split(/<article\b/).slice(1);
@@ -911,8 +702,10 @@ for (const day of upcoming.matchdays) {
     if (block.includes("Kicked off, no score yet") !== waiting) {
       throw new Error(`${match.home_team} v ${match.away_team} kicked-off line does not match the clock`);
     }
-    if (match.book?.kind === "opening" && !block.includes(">Opening<")) {
-      throw new Error(`${match.home_team} v ${match.away_team} opening price is not labelled Opening`);
+    if (match.book?.kind === "opening") {
+      if (!block.includes(">Opening<") || !block.includes("Opening over 2.5 goals") || block.includes("Book over 2.5")) {
+        throw new Error(`${match.home_team} v ${match.away_team} opening price is not labelled Opening`);
+      }
     }
   }
 }
@@ -921,7 +714,7 @@ const pastArticles = articleBlocks(pastHtml);
 for (const match of settledMatches) {
   if (match.book?.kind !== "opening") continue;
   const block = pastArticles.find((article) => blockHas(article, match.home_team, match.away_team));
-  if (!block || !block.includes(">Opening<")) {
+  if (!block || !block.includes(">Opening<") || !block.includes("Opening over 2.5 goals") || block.includes("Book over 2.5")) {
     throw new Error(`${match.home_team} v ${match.away_team} opening price is not labelled Opening`);
   }
 }
@@ -932,9 +725,17 @@ if (!forestBlock || !forestBlock.includes(">Book<") || forestBlock.includes(">Op
 const finishedClosing = settledMatches.filter(
   (match) => match.status === "settled" && match.home_goals != null && match.book?.kind === "closing",
 ).length;
-if (totals.closing_book_match_count !== finishedClosing) {
+if (totals.closing_book_match_count !== finishedClosing || totals.closing_model_match_count !== finishedClosing) {
   throw new Error(`opening prices are inside the closing over/under average: ${totals.closing_book_match_count}`);
 }
+if (pastHtml.includes("fixtures.csv") || pastHtml.includes("book O2.5") || pastHtml.includes("BTTS")) {
+  throw new Error("market jargon is still on the past page");
+}
+if (pastHtml.includes("not available")) throw new Error("past page says not available");
+if (pastHtml.includes("our reconstruction of the book's score table")) {
+  throw new Error("the reconstruction clause is still on the past page");
+}
+if ((pastHtml.match(/descriptive/g) ?? []).length > 1) throw new Error("descriptive is said twice");
 console.log(`as of ${new Date(nowMs).toISOString()}`);
 console.log(`weekend matches ${weekendDays.reduce((n, day) => n + day.matches.length, 0)}`);
 for (const path of written) console.log(path);

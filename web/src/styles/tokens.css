@@ -23,13 +23,13 @@
   --hit: #1f6b4a;
   --miss: #e8e4db;
 
-  /* Strip greys */
-  --home-fill: #2a2a28;
-  --draw-fill: #c4bfb4;
-  --away-fill: #6e6a62;
-  --book-home: #3a3936;
-  --book-draw: #b8b3a8;
-  --book-away: #7a756c;
+  /* Strip greys. Home is the lightest, and none of them is the hit ink. */
+  --home-fill: #c4bfb4;
+  --draw-fill: #8a847b;
+  --away-fill: #5c5853;
+  --book-home: #c4bfb4;
+  --book-draw: #8a847b;
+  --book-away: #5c5853;
 
   /* Layout — 4/8 spacing; 2–3 radii; one shadow rule */
   --radius: 3px;
