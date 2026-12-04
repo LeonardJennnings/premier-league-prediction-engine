@@ -11,10 +11,13 @@ import { bookStripLabel, secondaryMarketsLine } from "../src/lib/format.ts";
 import {
   asPrediction,
   bothTeamsSummary,
+  byNewestKickoff,
+  derivativeMarks,
   exactScoreSummary,
   formatNat,
   gradeMatch,
   kickedOffWithoutScore,
+  matchdaysNewestFirst,
   overUnderSummary,
   publishBookGaps,
   resultHitSummary,
@@ -223,6 +226,44 @@ const openingOnly = overUnderSummary([
 assert(openingOnly.closing_book_match_count === 0, "an opening price is not a closing average");
 assert(openingOnly.closing_book_log_loss === null, "an opening price is not a closing loss");
 assert(bothTeamsSummary(settledMatches).match_count === played.length, "both-teams-to-score uses every finished match");
+const newestDays = matchdaysNewestFirst(settled.matchdays);
+const newestRows = newestDays.flatMap((day) => day.matches);
+for (let i = 1; i < newestRows.length; i += 1) {
+  assert(
+    newestRows[i - 1].kickoff_utc >= newestRows[i].kickoff_utc,
+    "settled rows run from the newest kickoff to the oldest",
+  );
+}
+assert(
+  newestDays.every((day) => {
+    const sorted = byNewestKickoff(day.matches);
+    return sorted.every((match, index) => match.match_id === day.matches[index].match_id);
+  }),
+  "each matchday is already newest kickoff first",
+);
+const derivativePlayed = newestRows.filter(
+  (match) => match.status === "settled" && match.home_goals != null && match.away_goals != null,
+);
+const derivative = derivativePlayed.map((match) => derivativeMarks(match));
+assert(
+  derivative.every((mark) => mark.bothTeams === "hit" || mark.bothTeams === "miss"),
+  "every settled match has a both-teams call",
+);
+assert(
+  derivative.every((mark) => mark.over25 === "hit" || mark.over25 === "miss"),
+  "every settled match has an over 2.5 call",
+);
+assert(
+  derivative.some((mark) => mark.bothTeams === "hit") && derivative.some((mark) => mark.bothTeams === "miss"),
+  "both teams to score has a hit and a miss",
+);
+const pendingMark = derivativeMarks({
+  ...derivativePlayed[0],
+  status: "pending",
+  home_goals: null,
+  away_goals: null,
+});
+assert(pendingMark.bothTeams == null && pendingMark.over25 == null, "a pending row has no derivative call");
 const gap = runningBookGap(settledMatches);
 assert(gap.length > 0, "the running gap has a closing price");
 assert(
@@ -413,6 +454,31 @@ if (fs.existsSync(distIndex)) {
   assert(headingText(homeRaw).join(" | ") === "This weekend", "the weekend page has one h1, the page name");
   const pastRaw = fs.readFileSync(pastPath, "utf8");
   assert(headingText(pastRaw).join(" | ") === "Past scorecard", "the past page has one h1, the page name");
+  const gridAt = pastRaw.indexOf('aria-label="Both teams to score and over 2.5"');
+  const recordAt = pastRaw.indexOf('aria-label="Short record"');
+  assert(gridAt >= 0 && recordAt > gridAt, "the derivative grid sits above the short record");
+  assert(!homeRaw.includes('aria-label="Both teams to score and over 2.5"'), "weekend has no derivative grid");
+  function markSequence(raw, market) {
+    const block = raw.match(new RegExp(`data-market="${market}"[\\s\\S]*?</span>`))?.[0] ?? "";
+    return [...block.matchAll(/is-(hit|miss|none)/g)].map((match) => match[1]);
+  }
+  assert(
+    markSequence(pastRaw, "btts").join(",") === derivative.map((mark) => mark.bothTeams).join(","),
+    "both-teams squares follow the rows, newest first",
+  );
+  assert(
+    markSequence(pastRaw, "over").join(",") === derivative.map((mark) => mark.over25).join(","),
+    "over 2.5 squares follow the rows, newest first",
+  );
+  const firstDay = newestDays[0];
+  const firstMatch = firstDay.matches[0];
+  const matchdayIds = [...pastRaw.matchAll(/id="md-(\d+)"/g)].map((match) => Number(match[1]));
+  assert(matchdayIds[0] === firstDay.matchday, "the past page opens on the newest matchday");
+  const firstRow = pastRaw.slice(pastRaw.indexOf(`id="md-${firstDay.matchday}"`)).split(/<article\b/)[1] ?? "";
+  assert(
+    firstRow.includes(firstMatch.home_team) && firstRow.includes(firstMatch.away_team),
+    "the first settled row is the newest kickoff",
+  );
   assert(fs.readFileSync(pastPath, "utf8").includes("club-colour"), "past page shows a flat colour cue beside a club");
   assert(past.includes("No stored score"), "past page says when the predicted score was not stored");
   assert(past.includes("the range includes zero"), "the range leads the past record");
@@ -482,6 +548,44 @@ if (fs.existsSync(distIndex)) {
   assert(
     forestArticle != null && forestArticle.includes(">Book<") && !forestArticle.includes(">Opening<"),
     "a closing price stays labelled Book",
+  );
+  function articleForMatch(articles, match) {
+    return articles.find((block) => {
+      const text = block.replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+      return (
+        text.includes(`datetime="${match.kickoff_utc}"`) &&
+        text.includes(match.home_team) &&
+        text.includes(match.away_team)
+      );
+    });
+  }
+  for (const match of derivativePlayed) {
+    const article = articleForMatch(pastArticles, match);
+    const marks = derivativeMarks(match);
+    const forecast = article?.split("secondary")[0] ?? "";
+    const missed = [...(article ?? "").matchAll(/<span[^>]*\bis-miss\b[^>]*>/g)].map((item) => item[0]);
+    const expected = [marks.bothTeams, marks.over25].filter((mark) => mark === "miss").length;
+    assert(
+      article != null &&
+        !forecast.includes("is-miss") &&
+        missed.length === expected &&
+        missed.every((tag) => tag.includes("data-market")),
+      `${match.home_team} v ${match.away_team} strikes only a missed derivative call`,
+    );
+  }
+  assert(
+    homeArticles.every((block) => !block.includes("is-miss")),
+    "weekend rows do not strike a call",
+  );
+  const matchdayRaw = fs.readFileSync(path.join(root, `dist/past/${firstDay.matchday}/index.html`), "utf8");
+  assert(
+    !matchdayRaw.includes('aria-label="Both teams to score and over 2.5"') && !matchdayRaw.includes("No score stored"),
+    "a matchday page has neither history grid",
+  );
+  const matchdayFirst = matchdayRaw.split(/<article\b/)[1] ?? "";
+  assert(
+    matchdayFirst.includes(firstMatch.home_team) && matchdayFirst.includes(firstMatch.away_team),
+    "the matchday page opens on the newest kickoff",
   );
   assert(!past.includes("sample-local"), "past page has no sample rows");
   assert(!past.includes("last 10") && !past.includes("last ten"), "past page has no last-10 tile");
