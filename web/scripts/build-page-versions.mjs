@@ -28,6 +28,7 @@ import {
   overUnderSummary,
   pairedOverUnderText,
   publishBookGaps,
+  descriptiveRangeText,
   publishSplitText,
   rangeLeadText,
   scoreOutcome,
@@ -257,7 +258,8 @@ function methodBody() {
 
 function recordBlock() {
   const book = card.book_comparison;
-  const descriptive = book.match_count < 380 ? `<p>A range on ${book.match_count} settled matches is descriptive.</p>` : "";
+  const descriptiveNote = descriptiveRangeText(book.match_count);
+  const descriptive = descriptiveNote ? `<p>${esc(descriptiveNote)}</p>` : "";
   const ou = pairedOverUnderText(totals);
   const counts = countSentence(card.counts);
   return `<section class="record" aria-label="Short record"><p class="range-lead">${esc(rangeLeadText(book.range_95))}</p><p class="gap-num nums">${esc(formatNat(book.gap_model_minus_closing))}</p><p class="gap-name">Model minus closing book, ${book.match_count} matches.</p><p>${esc(publishSplitText(publishes))}</p><p class="fact">${esc(card.note)}</p><p>Model ${esc(formatNat(book.model_log_loss))}. Closing book ${esc(formatNat(book.closing_book_log_loss))}.</p>${descriptive}<p>Those closing lines were captured after kickoff from the season file. Opening prices stay out of this comparison.</p></section><section class="quiet-record"><p>Log loss is lower when more probability sat on the outcome that happened. Each figure names its matches.</p><p>Home, draw, or away log loss ${esc(formatNat(card.home_draw_away.model_log_loss))} on ${card.home_draw_away.match_count} matches. The closing comparison uses ${book.match_count} matches.</p>${ou ? `<p>${esc(ou)}</p>` : ""}<p>${esc(storedScoreText(exact))}</p><p>Both teams to score, model only, ${esc(formatNat(both.model_log_loss))} on ${both.match_count} matches.</p>${goalSentence()}${scorelineSentence()}${counts ? `<p>${esc(counts)}</p>` : ""}</section>`;

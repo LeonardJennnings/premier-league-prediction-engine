@@ -398,6 +398,12 @@ export function rangeLeadText(range: number[] | null | undefined): string {
   return `95% range ${formatNat(range[0])} to ${formatNat(range[1])}${includes}.`;
 }
 
+/** A short record between the 380 and 1,140 looks is descriptive, not a skill claim. */
+export function descriptiveRangeText(matchCount: number): string | null {
+  if (matchCount >= 380) return null;
+  return `A range on ${matchCount} settled matches is descriptive.`;
+}
+
 /** Each publish on its own. A later publish does not absorb the earlier one. */
 export function publishSplitText(
   points: { matchday: number | null; match_count: number; gap: number }[],

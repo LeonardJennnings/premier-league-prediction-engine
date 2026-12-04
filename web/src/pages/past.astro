@@ -17,6 +17,7 @@ import {
   pairedOverUnderText,
   publishBookGaps,
   publishSplitText,
+  descriptiveRangeText,
   rangeLeadText,
   storedScoreText,
   type LedgerFile,
@@ -32,6 +33,7 @@ const both = bothTeamsSummary(matches);
 const publishes = publishBookGaps(matches);
 const ouLine = pairedOverUnderText(overUnderSummary(matches));
 const range = card.book_comparison.range_95;
+const descriptive = descriptiveRangeText(card.book_comparison.match_count);
 const recon = card.book_reconstruction;
 const scoreline =
   recon && recon.mean_gap != null && recon.match_count > 0
@@ -92,11 +94,7 @@ function countSentence(counts: ScorecardFile["counts"]): string {
     <p>
       Model {formatNat(card.book_comparison.model_log_loss)}. Closing book {formatNat(card.book_comparison.closing_book_log_loss)}.
     </p>
-    {
-      card.book_comparison.match_count < 380 && (
-        <p>A range on {card.book_comparison.match_count} settled matches is descriptive.</p>
-      )
-    }
+    {descriptive && <p>{descriptive}</p>}
     <p>Those closing lines were captured after kickoff from the season file. Opening prices stay out of this comparison.</p>
   </section>
 
