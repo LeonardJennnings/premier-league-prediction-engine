@@ -19,7 +19,7 @@
     "reconstruction_most_likely_hits": 4
   },
   "counts": {
-    "pending": 4,
+    "pending": 8,
     "postponed": 0,
     "settled": 31,
     "void": 0
@@ -62,7 +62,7 @@
     },
     {
       "matchday": 14,
-      "pending": 4,
+      "pending": 8,
       "postponed": 0,
       "settled": 1,
       "void": 0
