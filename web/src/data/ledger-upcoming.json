@@ -587,6 +587,71 @@
             }
           },
           "uses_league_average": false
+        },
+        {
+          "away_goals": null,
+          "away_team": "Tottenham",
+          "book": null,
+          "home_goals": null,
+          "home_team": "Hull",
+          "kickoff_utc": "2026-12-14T20:00:00Z",
+          "lambda_away": 1.280022581833885,
+          "lambda_home": 1.212608150956788,
+          "league_average_teams": [],
+          "match_id": 560684,
+          "matchday": 15,
+          "model_version": "dc-20261206-b1cde96b-grid",
+          "most_likely_score": {
+            "away": 1,
+            "home": 1,
+            "probability": 0.13962612101399746
+          },
+          "next_scores": [
+            {
+              "away": 1,
+              "home": 0,
+              "probability": 0.0945735963899437
+            },
+            {
+              "away": 0,
+              "home": 0,
+              "probability": 0.09396634845341681
+            }
+          ],
+          "p_away": 0.36963753154011614,
+          "p_btts_no": 0.4814813489187918,
+          "p_btts_yes": 0.518505282263563,
+          "p_draw": 0.29287531903303643,
+          "p_home": 0.3374737806092023,
+          "p_over_25": 0.45429516373261586,
+          "p_under_25": 0.5457048362673842,
+          "provider_updated_at": null,
+          "result": null,
+          "score_omitted_reason": null,
+          "status": "scheduled",
+          "totals": {
+            "0.5": {
+              "over": 0.906033651546583,
+              "under": 0.09396634845341681
+            },
+            "1.5": {
+              "over": 0.7224611022726346,
+              "under": 0.2775388977273653
+            },
+            "2.5": {
+              "over": 0.45429516373261586,
+              "under": 0.5457048362673842
+            },
+            "3.5": {
+              "over": 0.2408497572130831,
+              "under": 0.7591502427869168
+            },
+            "4.5": {
+              "over": 0.10783961219718669,
+              "under": 0.8921603878028133
+            }
+          },
+          "uses_league_average": false
         }
       ]
     }
