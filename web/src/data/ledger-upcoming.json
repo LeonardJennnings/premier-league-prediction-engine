@@ -5,302 +5,6 @@
       "matches": [
         {
           "away_goals": null,
-          "away_team": "Newcastle",
-          "book": {
-            "captured_at": "2026-12-11T22:51:58Z",
-            "kind": "opening",
-            "p_away": 0.48504446240905413,
-            "p_draw": 0.26273241713823764,
-            "p_home": 0.2522231204527081,
-            "p_over_25": 0.5483028720626633,
-            "p_under_25": 0.4516971279373368,
-            "source": "football-data.co.uk fixtures.csv (B365)"
-          },
-          "home_goals": null,
-          "home_team": "Ipswich",
-          "kickoff_utc": "2026-12-12T15:00:00Z",
-          "lambda_away": 1.7944247250454592,
-          "lambda_home": 1.2205571416346006,
-          "league_average_teams": [],
-          "match_id": 560686,
-          "matchday": 15,
-          "model_version": "dc-20261203-0615c97d-grid",
-          "most_likely_score": {
-            "away": 1,
-            "home": 1,
-            "probability": 0.11578256959218843
-          },
-          "next_scores": [
-            {
-              "away": 2,
-              "home": 1,
-              "probability": 0.09638037730618673
-            },
-            {
-              "away": 1,
-              "home": 0,
-              "probability": 0.0796501206163294
-            }
-          ],
-          "p_away": 0.49998285760049527,
-          "p_btts_no": 0.40384894673411637,
-          "p_btts_yes": 0.5960382451236629,
-          "p_draw": 0.24846457058768048,
-          "p_home": 0.2514397636696037,
-          "p_over_25": 0.5801580883036606,
-          "p_under_25": 0.4198419116963391,
-          "provider_updated_at": null,
-          "result": null,
-          "score_omitted_reason": null,
-          "status": "scheduled",
-          "totals": {
-            "0.5": {
-              "over": 0.942592739988098,
-              "under": 0.057407260011902
-            },
-            "1.5": {
-              "over": 0.8114388242244372,
-              "under": 0.18856117577556256
-            },
-            "2.5": {
-              "over": 0.5801580883036606,
-              "under": 0.4198419116963391
-            },
-            "3.5": {
-              "over": 0.3561246339598144,
-              "under": 0.6438753660401857
-            },
-            "4.5": {
-              "over": 0.18726043336571616,
-              "under": 0.8127395666342838
-            }
-          },
-          "uses_league_average": false
-        },
-        {
-          "away_goals": null,
-          "away_team": "Leeds",
-          "book": {
-            "captured_at": "2026-12-11T22:51:58Z",
-            "kind": "opening",
-            "p_away": 0.23125000000000004,
-            "p_draw": 0.25625,
-            "p_home": 0.5125,
-            "p_over_25": 0.5483028720626633,
-            "p_under_25": 0.4516971279373368,
-            "source": "football-data.co.uk fixtures.csv (B365)"
-          },
-          "home_goals": null,
-          "home_team": "Liverpool",
-          "kickoff_utc": "2026-12-12T15:00:00Z",
-          "lambda_away": 1.1064376556864812,
-          "lambda_home": 1.60167166116825,
-          "league_average_teams": [],
-          "match_id": 560690,
-          "matchday": 15,
-          "model_version": "dc-20261203-0615c97d-grid",
-          "most_likely_score": {
-            "away": 1,
-            "home": 1,
-            "probability": 0.12733075590502177
-          },
-          "next_scores": [
-            {
-              "away": 0,
-              "home": 1,
-              "probability": 0.097577381363579
-            },
-            {
-              "away": 1,
-              "home": 2,
-              "probability": 0.09460781284958064
-            }
-          ],
-          "p_away": 0.2536504611166407,
-          "p_btts_no": 0.45642157214293977,
-          "p_btts_yes": 0.5435301480186675,
-          "p_draw": 0.26705903570110806,
-          "p_home": 0.47924222334385896,
-          "p_over_25": 0.5083599076749425,
-          "p_under_25": 0.4916400923250574,
-          "provider_updated_at": null,
-          "result": null,
-          "score_omitted_reason": null,
-          "status": "scheduled",
-          "totals": {
-            "0.5": {
-              "over": 0.9241428569678397,
-              "under": 0.07585714303216051
-            },
-            "1.5": {
-              "over": 0.7620017429217604,
-              "under": 0.23799825707823963
-            },
-            "2.5": {
-              "over": 0.5083599076749425,
-              "under": 0.4916400923250574
-            },
-            "3.5": {
-              "over": 0.2876964643332448,
-              "under": 0.7123035356667551
-            },
-            "4.5": {
-              "over": 0.1383012826325205,
-              "under": 0.8616987173674796
-            }
-          },
-          "uses_league_average": false
-        },
-        {
-          "away_goals": null,
-          "away_team": "Brentford",
-          "book": {
-            "captured_at": "2026-12-11T22:51:58Z",
-            "kind": "opening",
-            "p_away": 0.42217898832684825,
-            "p_draw": 0.2714007782101167,
-            "p_home": 0.306420233463035,
-            "p_over_25": 0.5483028720626633,
-            "p_under_25": 0.4516971279373368,
-            "source": "football-data.co.uk fixtures.csv (B365)"
-          },
-          "home_goals": null,
-          "home_team": "Fulham",
-          "kickoff_utc": "2026-12-12T15:00:00Z",
-          "lambda_away": 1.324960580183338,
-          "lambda_home": 1.2794833034365574,
-          "league_average_teams": [],
-          "match_id": 560691,
-          "matchday": 15,
-          "model_version": "dc-20261203-0615c97d-grid",
-          "most_likely_score": {
-            "away": 1,
-            "home": 1,
-            "probability": 0.1351113346327631
-          },
-          "next_scores": [
-            {
-              "away": 1,
-              "home": 0,
-              "probability": 0.0882169683570316
-            },
-            {
-              "away": 0,
-              "home": 1,
-              "probability": 0.08485418535543301
-            }
-          ],
-          "p_away": 0.3690939169685129,
-          "p_btts_no": 0.4602888503728769,
-          "p_btts_yes": 0.539692481547216,
-          "p_draw": 0.28308231089069796,
-          "p_home": 0.34780510406088205,
-          "p_over_25": 0.4826854645427536,
-          "p_under_25": 0.5173145354572464,
-          "provider_updated_at": null,
-          "result": null,
-          "score_omitted_reason": null,
-          "status": "scheduled",
-          "totals": {
-            "0.5": {
-              "over": 0.916299508084286,
-              "under": 0.08370049191571435
-            },
-            "1.5": {
-              "over": 0.7432283543718211,
-              "under": 0.256771645628179
-            },
-            "2.5": {
-              "over": 0.4826854645427536,
-              "under": 0.5173145354572464
-            },
-            "3.5": {
-              "over": 0.2649655497398558,
-              "under": 0.7350344502601441
-            },
-            "4.5": {
-              "over": 0.12320572462719298,
-              "under": 0.8767942753728072
-            }
-          },
-          "uses_league_average": false
-        },
-        {
-          "away_goals": null,
-          "away_team": "Chelsea",
-          "book": {
-            "captured_at": "2026-12-11T22:51:58Z",
-            "kind": "opening",
-            "p_away": 0.2004950495049505,
-            "p_draw": 0.21163366336633663,
-            "p_home": 0.5878712871287128,
-            "p_over_25": 0.6563245823389022,
-            "p_under_25": 0.3436754176610979,
-            "source": "football-data.co.uk fixtures.csv (B365)"
-          },
-          "home_goals": null,
-          "home_team": "Man City",
-          "kickoff_utc": "2026-12-12T17:30:00Z",
-          "lambda_away": 1.1867556091762883,
-          "lambda_home": 2.049265878050578,
-          "league_average_teams": [],
-          "match_id": 560689,
-          "matchday": 15,
-          "model_version": "dc-20261203-64c48fce-grid",
-          "most_likely_score": {
-            "away": 1,
-            "home": 1,
-            "probability": 0.10306784367838612
-          },
-          "next_scores": [
-            {
-              "away": 1,
-              "home": 2,
-              "probability": 0.09798094858987917
-            },
-            {
-              "away": 0,
-              "home": 2,
-              "probability": 0.08256202695168761
-            }
-          ],
-          "p_away": 0.20848123691234313,
-          "p_btts_no": 0.38718991849789614,
-          "p_btts_yes": 0.612522603059862,
-          "p_draw": 0.2263172900569982,
-          "p_home": 0.5649139945884166,
-          "p_over_25": 0.6275631728227166,
-          "p_under_25": 0.37243682717728394,
-          "provider_updated_at": null,
-          "result": null,
-          "score_omitted_reason": null,
-          "status": "scheduled",
-          "totals": {
-            "0.5": {
-              "over": 0.9532375504073857,
-              "under": 0.046762449592614906
-            },
-            "1.5": {
-              "over": 0.8408819825001067,
-              "under": 0.15911801749989368
-            },
-            "2.5": {
-              "over": 0.6275631728227166,
-              "under": 0.37243682717728394
-            },
-            "3.5": {
-              "over": 0.4054897101166392,
-              "under": 0.5945102898833607
-            },
-            "4.5": {
-              "over": 0.22583108585170472,
-              "under": 0.7741689141482955
-            }
-          },
-          "uses_league_average": false
-        },
-        {
-          "away_goals": null,
           "away_team": "Nott'm Forest",
           "book": {
             "captured_at": "2026-12-11T22:51:58Z",
@@ -320,6 +24,22 @@
           "league_average_teams": [],
           "match_id": 560682,
           "matchday": 15,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.2622879750532703,
+            "lambda_home": 1.0077479455910145,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.13141540941968557
+            },
+            "p_away": 0.42157091964044324,
+            "p_draw": 0.28291757497808345,
+            "p_home": 0.29550305857507536,
+            "p_over_25": 0.39600006604192395,
+            "p_under_25": 0.6039999339580762
+          },
           "model_version": "dc-20261203-64c48fce-grid",
           "most_likely_score": {
             "away": 1,
@@ -394,6 +114,22 @@
           "league_average_teams": [],
           "match_id": 560685,
           "matchday": 15,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.0030667076905784,
+            "lambda_home": 1.7787127700210363,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.11049030239671416
+            },
+            "p_away": 0.2115428440845179,
+            "p_draw": 0.23264298012240084,
+            "p_home": 0.5557125491525419,
+            "p_over_25": 0.5261917281399147,
+            "p_under_25": 0.47380827186008534
+          },
           "model_version": "dc-20261203-64c48fce-grid",
           "most_likely_score": {
             "away": 1,
@@ -468,6 +204,22 @@
           "league_average_teams": [],
           "match_id": 560688,
           "matchday": 15,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 0.9065588881982537,
+            "lambda_home": 1.8194120267545042,
+            "most_likely_score": {
+              "away": 0,
+              "home": 1,
+              "probability": 0.11913981872849684
+            },
+            "p_away": 0.18404559134552534,
+            "p_draw": 0.2270884751350285,
+            "p_home": 0.5887466146973405,
+            "p_over_25": 0.5127158861726467,
+            "p_under_25": 0.48728411382735315
+          },
           "model_version": "dc-20261203-64c48fce-grid",
           "most_likely_score": {
             "away": 1,
@@ -542,6 +294,22 @@
           "league_average_teams": [],
           "match_id": 560687,
           "matchday": 15,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.7742156999906145,
+            "lambda_home": 1.241309151043457,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.10795942733572939
+            },
+            "p_away": 0.49896556308462214,
+            "p_draw": 0.2331560388160043,
+            "p_home": 0.26777344628546473,
+            "p_over_25": 0.5802791194213711,
+            "p_under_25": 0.41972088057862916
+          },
           "model_version": "dc-20261203-0615c97d-grid",
           "most_likely_score": {
             "away": 1,
@@ -616,6 +384,22 @@
           "league_average_teams": [],
           "match_id": 560683,
           "matchday": 15,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.697212143747861,
+            "lambda_home": 1.4774185176914134,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.10483712203272552
+            },
+            "p_away": 0.4300384874251493,
+            "p_draw": 0.23385485657059152,
+            "p_home": 0.3360111755412769,
+            "p_over_25": 0.6147764617407874,
+            "p_under_25": 0.38522353825921274
+          },
           "model_version": "dc-20261203-0615c97d-grid",
           "most_likely_score": {
             "away": 1,
@@ -690,6 +474,22 @@
           "league_average_teams": [],
           "match_id": 560684,
           "matchday": 15,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.5972639933638528,
+            "lambda_home": 1.0160783505330993,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.11894432890343935
+            },
+            "p_away": 0.5088139587152054,
+            "p_draw": 0.25013885937580105,
+            "p_home": 0.24100111082109188,
+            "p_over_25": 0.48491476814160267,
+            "p_under_25": 0.5150852318583974
+          },
           "model_version": "dc-20261206-b1cde96b-grid",
           "most_likely_score": {
             "away": 1,
@@ -739,6 +539,336 @@
             "4.5": {
               "over": 0.10783961219718669,
               "under": 0.8921603878028133
+            }
+          },
+          "uses_league_average": false
+        }
+      ]
+    },
+    {
+      "matchday": 16,
+      "matches": [
+        {
+          "away_goals": null,
+          "away_team": "Newcastle",
+          "book": null,
+          "home_goals": null,
+          "home_team": "Brentford",
+          "kickoff_utc": "2026-12-19T12:30:00Z",
+          "lambda_away": 1.1503276463120506,
+          "lambda_home": 1.7334702182994748,
+          "league_average_teams": [],
+          "match_id": 560695,
+          "matchday": 16,
+          "model_version": "dc-20261206-b1cde96b-grid",
+          "most_likely_score": {
+            "away": 1,
+            "home": 1,
+            "probability": 0.12130669588579933
+          },
+          "next_scores": [
+            {
+              "away": 1,
+              "home": 2,
+              "probability": 0.09665110680182772
+            },
+            {
+              "away": 0,
+              "home": 1,
+              "probability": 0.08714408374016011
+            }
+          ],
+          "p_away": 0.24293597938398703,
+          "p_btts_no": 0.4274594695257521,
+          "p_btts_yes": 0.5724541296937854,
+          "p_draw": 0.256595084628295,
+          "p_home": 0.5003825352072551,
+          "p_over_25": 0.5502786692674042,
+          "p_under_25": 0.4497213307325958,
+          "provider_updated_at": null,
+          "result": null,
+          "score_omitted_reason": null,
+          "status": "scheduled",
+          "totals": {
+            "0.5": {
+              "over": 0.9342830307192002,
+              "under": 0.06571696928079983
+            },
+            "1.5": {
+              "over": 0.792605347530457,
+              "under": 0.20739465246954306
+            },
+            "2.5": {
+              "over": 0.5502786692674042,
+              "under": 0.4497213307325958
+            },
+            "3.5": {
+              "over": 0.32675387809338236,
+              "under": 0.6732461219066174
+            },
+            "4.5": {
+              "over": 0.1656037992245373,
+              "under": 0.8343962007754626
+            }
+          },
+          "uses_league_average": false
+        },
+        {
+          "away_goals": null,
+          "away_team": "Fulham",
+          "book": null,
+          "home_goals": null,
+          "home_team": "Leeds",
+          "kickoff_utc": "2026-12-19T15:00:00Z",
+          "lambda_away": 1.0281119066498,
+          "lambda_home": 1.4423128033457646,
+          "league_average_teams": [],
+          "match_id": 560692,
+          "matchday": 16,
+          "model_version": "dc-20261206-b1cde96b-grid",
+          "most_likely_score": {
+            "away": 1,
+            "home": 1,
+            "probability": 0.13638680604681266
+          },
+          "next_scores": [
+            {
+              "away": 0,
+              "home": 1,
+              "probability": 0.11093337397703378
+            },
+            {
+              "away": 0,
+              "home": 0,
+              "probability": 0.0955615910297407
+            }
+          ],
+          "p_away": 0.25810216124540536,
+          "p_btts_no": 0.49849282428606406,
+          "p_btts_yes": 0.5014852572129567,
+          "p_draw": 0.28683786758197377,
+          "p_home": 0.4550380526716417,
+          "p_over_25": 0.4485782361670825,
+          "p_under_25": 0.5514217638329176,
+          "provider_updated_at": null,
+          "result": null,
+          "score_omitted_reason": null,
+          "status": "scheduled",
+          "totals": {
+            "0.5": {
+              "over": 0.9044384089702592,
+              "under": 0.0955615910297407
+            },
+            "1.5": {
+              "over": 0.7175919088533393,
+              "under": 0.2824080911466605
+            },
+            "2.5": {
+              "over": 0.4485782361670825,
+              "under": 0.5514217638329176
+            },
+            "3.5": {
+              "over": 0.23612086766283413,
+              "under": 0.7638791323371656
+            },
+            "4.5": {
+              "over": 0.10490588441945226,
+              "under": 0.8950941155805476
+            }
+          },
+          "uses_league_average": false
+        },
+        {
+          "away_goals": null,
+          "away_team": "Hull",
+          "book": null,
+          "home_goals": null,
+          "home_team": "Man City",
+          "kickoff_utc": "2026-12-19T15:00:00Z",
+          "lambda_away": 0.8774699421140093,
+          "lambda_home": 2.0741768775174347,
+          "league_average_teams": [],
+          "match_id": 560696,
+          "matchday": 16,
+          "model_version": "dc-20261206-b1cde96b-grid",
+          "most_likely_score": {
+            "away": 0,
+            "home": 2,
+            "probability": 0.1124029359519605
+          },
+          "next_scores": [
+            {
+              "away": 1,
+              "home": 1,
+              "probability": 0.10345665721558353
+            },
+            {
+              "away": 0,
+              "home": 1,
+              "probability": 0.10002949282554106
+            }
+          ],
+          "p_away": 0.14073767102396234,
+          "p_btts_no": 0.48075780438568333,
+          "p_btts_yes": 0.5189331102535588,
+          "p_draw": 0.2171589257290787,
+          "p_home": 0.641794317886201,
+          "p_over_25": 0.56588996840621,
+          "p_under_25": 0.4341100315937899,
+          "provider_updated_at": null,
+          "result": null,
+          "score_omitted_reason": null,
+          "status": "scheduled",
+          "totals": {
+            "0.5": {
+              "over": 0.9393927367305369,
+              "under": 0.06060726326946303
+            },
+            "1.5": {
+              "over": 0.801865976048514,
+              "under": 0.19813402395148605
+            },
+            "2.5": {
+              "over": 0.56588996840621,
+              "under": 0.4341100315937899
+            },
+            "3.5": {
+              "over": 0.341936395687115,
+              "under": 0.658063604312885
+            },
+            "4.5": {
+              "over": 0.17667843302176103,
+              "under": 0.823321566978239
+            }
+          },
+          "uses_league_average": false
+        },
+        {
+          "away_goals": null,
+          "away_team": "Coventry",
+          "book": null,
+          "home_goals": null,
+          "home_team": "Bournemouth",
+          "kickoff_utc": "2026-12-19T15:00:00Z",
+          "lambda_away": 0.9165676959824636,
+          "lambda_home": 2.15797676156421,
+          "league_average_teams": [],
+          "match_id": 560698,
+          "matchday": 16,
+          "model_version": "dc-20261206-b1cde96b-grid",
+          "most_likely_score": {
+            "away": 0,
+            "home": 2,
+            "probability": 0.10759840642264969
+          },
+          "next_scores": [
+            {
+              "away": 1,
+              "home": 1,
+              "probability": 0.09943011667532096
+            },
+            {
+              "away": 1,
+              "home": 2,
+              "probability": 0.09862122346619275
+            }
+          ],
+          "p_away": 0.1402719329452772,
+          "p_btts_no": 0.46104484519160205,
+          "p_btts_yes": 0.5385450409819833,
+          "p_draw": 0.21012932049071692,
+          "p_home": 0.6491886327375912,
+          "p_over_25": 0.5933018744960694,
+          "p_under_25": 0.4066981255039304,
+          "provider_updated_at": null,
+          "result": null,
+          "score_omitted_reason": null,
+          "status": "scheduled",
+          "totals": {
+            "0.5": {
+              "over": 0.9457607708898205,
+              "under": 0.054239229110179275
+            },
+            "1.5": {
+              "over": 0.8197411068875912,
+              "under": 0.1802588931124087
+            },
+            "2.5": {
+              "over": 0.5933018744960694,
+              "under": 0.4066981255039304
+            },
+            "3.5": {
+              "over": 0.3694640948702501,
+              "under": 0.6305359051297498
+            },
+            "4.5": {
+              "over": 0.19741429368572122,
+              "under": 0.8025857063142787
+            }
+          },
+          "uses_league_average": false
+        },
+        {
+          "away_goals": null,
+          "away_team": "Tottenham",
+          "book": null,
+          "home_goals": null,
+          "home_team": "Liverpool",
+          "kickoff_utc": "2026-12-19T17:30:00Z",
+          "lambda_away": 1.0887599214201311,
+          "lambda_home": 1.6817104753395904,
+          "league_average_teams": [],
+          "match_id": 560700,
+          "matchday": 16,
+          "model_version": "dc-20261206-b1cde96b-grid",
+          "most_likely_score": {
+            "away": 1,
+            "home": 1,
+            "probability": 0.12475204697878878
+          },
+          "next_scores": [
+            {
+              "away": 1,
+              "home": 2,
+              "probability": 0.09642831615830422
+            },
+            {
+              "away": 0,
+              "home": 1,
+              "probability": 0.09525659968904379
+            }
+          ],
+          "p_away": 0.2358559531279053,
+          "p_btts_no": 0.44996075808070835,
+          "p_btts_yes": 0.5499709221503974,
+          "p_draw": 0.26194718013248736,
+          "p_home": 0.5021285469707129,
+          "p_over_25": 0.5234776698503988,
+          "p_under_25": 0.4765223301496011,
+          "provider_updated_at": null,
+          "result": null,
+          "score_omitted_reason": null,
+          "status": "scheduled",
+          "totals": {
+            "0.5": {
+              "over": 0.927294272686297,
+              "under": 0.07270572731370255
+            },
+            "1.5": {
+              "over": 0.7739190700269897,
+              "under": 0.22608092997301008
+            },
+            "2.5": {
+              "over": 0.5234776698503988,
+              "under": 0.4765223301496011
+            },
+            "3.5": {
+              "over": 0.3015000011630843,
+              "under": 0.6984999988369153
+            },
+            "4.5": {
+              "over": 0.14775436120309934,
+              "under": 0.8522456387969007
             }
           },
           "uses_league_average": false
