@@ -1,23 +1,23 @@
 {
   "files": {
     "book_comparisons.jsonl": {
-      "lines": 57,
-      "sha256": "1bea7a35a303a837a169ebb29f02989216d33244b883da30439522ef3af99414"
+      "lines": 65,
+      "sha256": "ddfd16bc3af374d186f78803bef1a792d4f5c3fd4eb7574ab9c4e5c7489fd598"
     },
     "book_lines.jsonl": {
-      "lines": 71,
-      "sha256": "bd5ab1977bbb2ec578ec88efe6d1e094139495551573a5d4482b8fd1ae872798"
+      "lines": 72,
+      "sha256": "eda1b7a6fdb71e973cfc3d2342fa0ce564687a1fd0f001acc5855baecf5c0e7f"
     },
     "predictions.jsonl": {
-      "lines": 76,
-      "sha256": "786320657cd7917faabc6f49d4965aaf588d5f22c33bb923596c8794cb6c9067"
+      "lines": 80,
+      "sha256": "f8084cd99b2391ef2003f95f7bb390dc8302fd15d20c539a6887b358ab1f4bf5"
     },
     "settlements.jsonl": {
-      "lines": 59,
-      "sha256": "c51e1ec05e78396014fd772a3a5e6d99b7c766fc3d0dfbc572544caa9446961a"
+      "lines": 67,
+      "sha256": "3f23a714eb6f7cd7c43931a27eba123a071378eabc2bb721ba9b27f89d956cbd"
     }
   },
-  "generated_at": "2026-12-12T21:33:25Z",
+  "generated_at": "2026-12-13T20:54:15Z",
   "model_versions": [
     "dc-20261108-a7b8d765",
     "dc-20261123-e6a133cc-grid",
