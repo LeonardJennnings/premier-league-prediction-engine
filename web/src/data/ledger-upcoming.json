@@ -6,7 +6,16 @@
         {
           "away_goals": null,
           "away_team": "Newcastle",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.27083333333333326,
+            "p_draw": 0.24305555555555552,
+            "p_home": 0.48611111111111105,
+            "p_over_25": 0.586734693877551,
+            "p_under_25": 0.413265306122449,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Brentford",
           "kickoff_utc": "2026-12-19T12:30:00Z",
@@ -71,7 +80,16 @@
         {
           "away_goals": null,
           "away_team": "Fulham",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.21853978671041838,
+            "p_draw": 0.2557506152584085,
+            "p_home": 0.5257095980311731,
+            "p_over_25": 0.47368421052631576,
+            "p_under_25": 0.5263157894736842,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Leeds",
           "kickoff_utc": "2026-12-19T15:00:00Z",
@@ -136,7 +154,16 @@
         {
           "away_goals": null,
           "away_team": "Hull",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.09938837920489296,
+            "p_draw": 0.1452599388379205,
+            "p_home": 0.7553516819571866,
+            "p_over_25": 0.6563245823389022,
+            "p_under_25": 0.3436754176610979,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Man City",
           "kickoff_utc": "2026-12-19T15:00:00Z",
@@ -201,7 +228,16 @@
         {
           "away_goals": null,
           "away_team": "Coventry",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.12602739726027395,
+            "p_draw": 0.18904109589041096,
+            "p_home": 0.6849315068493151,
+            "p_over_25": 0.6203473945409429,
+            "p_under_25": 0.3796526054590571,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Bournemouth",
           "kickoff_utc": "2026-12-19T15:00:00Z",
@@ -266,7 +302,16 @@
         {
           "away_goals": null,
           "away_team": "Tottenham",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.2330068560235064,
+            "p_draw": 0.24495592556317342,
+            "p_home": 0.5220372184133203,
+            "p_over_25": 0.586734693877551,
+            "p_under_25": 0.413265306122449,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Liverpool",
           "kickoff_utc": "2026-12-19T17:30:00Z",
@@ -331,7 +376,16 @@
         {
           "away_goals": null,
           "away_team": "Ipswich",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.11090504451038577,
+            "p_draw": 0.16394658753709201,
+            "p_home": 0.7251483679525222,
+            "p_over_25": 0.6203473945409429,
+            "p_under_25": 0.3796526054590571,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Brighton",
           "kickoff_utc": "2026-12-20T14:00:00Z",
@@ -396,7 +450,16 @@
         {
           "away_goals": null,
           "away_team": "Everton",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.2711119602598395,
+            "p_draw": 0.28754298815437523,
+            "p_home": 0.44134505158578524,
+            "p_over_25": 0.47368421052631576,
+            "p_under_25": 0.5263157894736842,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Nott'm Forest",
           "kickoff_utc": "2026-12-20T14:00:00Z",
@@ -461,7 +524,16 @@
         {
           "away_goals": null,
           "away_team": "Crystal Palace",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.2975303802430419,
+            "p_draw": 0.2885143081144649,
+            "p_home": 0.41395531164249316,
+            "p_over_25": 0.47368421052631576,
+            "p_under_25": 0.5263157894736842,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Sunderland",
           "kickoff_utc": "2026-12-20T14:00:00Z",
@@ -526,7 +598,16 @@
         {
           "away_goals": null,
           "away_team": "Man United",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.14509653985853563,
+            "p_draw": 0.1714777289237239,
+            "p_home": 0.6834257312177403,
+            "p_over_25": 0.6563245823389022,
+            "p_under_25": 0.3436754176610979,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Arsenal",
           "kickoff_utc": "2026-12-20T16:30:00Z",
@@ -591,7 +672,16 @@
         {
           "away_goals": null,
           "away_team": "Aston Villa",
-          "book": null,
+          "book": {
+            "captured_at": "2026-12-19T11:29:10Z",
+            "kind": "opening",
+            "p_away": 0.2781844802342606,
+            "p_draw": 0.24890190336749632,
+            "p_home": 0.47291361639824303,
+            "p_over_25": 0.6025316455696202,
+            "p_under_25": 0.39746835443037976,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Chelsea",
           "kickoff_utc": "2026-12-21T20:00:00Z",

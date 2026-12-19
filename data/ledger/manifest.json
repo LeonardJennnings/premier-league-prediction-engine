@@ -5,8 +5,8 @@
       "sha256": "da895e2435339772f37363bb71eddc1c657a32931c56824d4fe1078d85d2102a"
     },
     "book_lines.jsonl": {
-      "lines": 72,
-      "sha256": "eda1b7a6fdb71e973cfc3d2342fa0ce564687a1fd0f001acc5855baecf5c0e7f"
+      "lines": 82,
+      "sha256": "8e5668f1aaf9409852f3d61e56c9ce126e77769000269280cc285d15b3a019c7"
     },
     "predictions.jsonl": {
       "lines": 81,
@@ -17,7 +17,7 @@
       "sha256": "ca9ffe0731181bf7d25171aade36c54300f5b222fd1a358d7fc3f93510057758"
     }
   },
-  "generated_at": "2026-12-15T00:30:48Z",
+  "generated_at": "2026-12-19T11:29:12Z",
   "model_versions": [
     "dc-20261108-a7b8d765",
     "dc-20261123-e6a133cc-grid",
