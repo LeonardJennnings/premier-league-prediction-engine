@@ -21,22 +21,22 @@
   "counts": {
     "pending": 0,
     "postponed": 0,
-    "settled": 50,
+    "settled": 55,
     "void": 0
   },
   "exact_score": {
-    "always_1_1_hits": 6,
+    "always_1_1_hits": 7,
     "hits": 6,
-    "match_count": 40,
-    "mean_printed_probability": 0.12084320056448819
+    "match_count": 45,
+    "mean_printed_probability": 0.12080388697478976
   },
   "goal_error": {
-    "match_count": 40,
-    "mean_absolute_error": 1.7036649827382397
+    "match_count": 45,
+    "mean_absolute_error": 1.692460142930817
   },
   "home_draw_away": {
-    "match_count": 50,
-    "model_log_loss": 1.0443169287361176
+    "match_count": 55,
+    "model_log_loss": 1.0383744845429348
   },
   "matchdays": [
     {
@@ -72,6 +72,13 @@
       "pending": 0,
       "postponed": 0,
       "settled": 10,
+      "void": 0
+    },
+    {
+      "matchday": 16,
+      "pending": 0,
+      "postponed": 0,
+      "settled": 5,
       "void": 0
     }
   ],
