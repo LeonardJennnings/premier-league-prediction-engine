@@ -4,6 +4,7 @@ import MatchRow from "../../components/MatchRow.astro";
 import settledFile from "../../data/ledger-settled.json";
 import {
   asPrediction,
+  byNewestKickoff,
   gradeMatch,
   type LedgerFile,
 } from "../../lib/ledger";
@@ -21,6 +22,7 @@ export function getStaticPaths() {
 
 const { day } = Astro.props;
 const matchday = Astro.params.matchday;
+const matches = byNewestKickoff(day.matches);
 
 function statusLabel(status: string): string {
   if (status === "settled") return "Settled";
@@ -45,7 +47,7 @@ function statusLabel(status: string): string {
   <p class="back"><a href="/past">All matchdays</a></p>
 
   {
-    day.matches.map((match) => (
+    matches.map((match) => (
       <MatchRow
         match={asPrediction(match)}
         grade={gradeMatch(match, cellsForMatch(match))}

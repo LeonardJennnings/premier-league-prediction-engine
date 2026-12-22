@@ -232,6 +232,56 @@ export function flattenMatches(days: MatchdayGroup<LedgerMatch>[]): LedgerMatch[
   return days.flatMap((day) => day.matches);
 }
 
+/** Newest kickoff first. A tie keeps the stored order. */
+export function byNewestKickoff<T extends { kickoff_utc: string }>(rows: readonly T[]): T[] {
+  return rows.slice().sort((a, b) => {
+    const ak = kickoffMs(a.kickoff_utc) ?? Number.NEGATIVE_INFINITY;
+    const bk = kickoffMs(b.kickoff_utc) ?? Number.NEGATIVE_INFINITY;
+    return bk - ak;
+  });
+}
+
+/** Matchday groups, then the matches inside each group, newest kickoff first. */
+export function matchdaysNewestFirst<T extends { kickoff_utc: string }>(
+  days: readonly MatchdayGroup<T>[],
+): MatchdayGroup<T>[] {
+  const sorted = days.map((day) => ({ ...day, matches: byNewestKickoff(day.matches) }));
+  return sorted.sort((a, b) => {
+    const ak = kickoffMs(a.matches[0]?.kickoff_utc ?? "") ?? Number.NEGATIVE_INFINITY;
+    const bk = kickoffMs(b.matches[0]?.kickoff_utc ?? "") ?? Number.NEGATIVE_INFINITY;
+    return bk - ak;
+  });
+}
+
+type SideCall = "hit" | "miss" | null;
+
+/**
+ * The side with the greater probability. A tie leans to yes.
+ * Null until the match is settled and both scores are stored.
+ */
+export function derivativeMarks(match: {
+  status: string;
+  home_goals: number | null;
+  away_goals: number | null;
+  p_btts_yes: number | null;
+  p_btts_no: number | null;
+  p_over_25: number | null;
+  p_under_25: number | null;
+}): { bothTeams: SideCall; over25: SideCall } {
+  if (match.status !== "settled" || match.home_goals == null || match.away_goals == null) {
+    return { bothTeams: null, over25: null };
+  }
+  return {
+    bothTeams: sideMark(match.p_btts_yes, match.p_btts_no, match.home_goals > 0 && match.away_goals > 0),
+    over25: sideMark(match.p_over_25, match.p_under_25, match.home_goals + match.away_goals >= 3),
+  };
+}
+
+function sideMark(yes: number | null, no: number | null, happened: boolean): SideCall {
+  if (yes == null || no == null || Number.isNaN(yes) || Number.isNaN(no)) return null;
+  return (yes >= no) === happened ? "hit" : "miss";
+}
+
 export function gradeMatch(match: LedgerMatch, cells?: number[][] | null): MatchGrade {
   const triple = resultTriple(match);
   const widths = pctWidths(triple);

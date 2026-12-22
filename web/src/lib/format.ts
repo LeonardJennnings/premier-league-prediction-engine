@@ -34,21 +34,33 @@ export function hasBookOneXTwo(match: MatchPrediction): boolean {
   );
 }
 
+export type SecondaryPiece = {
+  text: string;
+  /** The model's call. The book price is not one. */
+  market: "btts" | "over" | null;
+};
+
 /**
  * Both teams to score and over 2.5, in words.
  * An opening over/under price says Opening. A closing price says Book.
  * The file name and an empty book are not repeated here. The strip already says when there is no line.
  */
-export function secondaryMarketsLine(match: MatchPrediction): string {
-  const bits = [
-    `Both teams to score ${pctLabel(match.p_btts_yes)}`,
-    `Over 2.5 goals ${pctLabel(match.p_over_25)}`,
+export function secondaryMarketPieces(match: MatchPrediction): SecondaryPiece[] {
+  const pieces: SecondaryPiece[] = [
+    { text: `Both teams to score ${pctLabel(match.p_btts_yes)}`, market: "btts" },
+    { text: `Over 2.5 goals ${pctLabel(match.p_over_25)}`, market: "over" },
   ];
   if (finite(match.book_p_over_25)) {
     const who = match.book_kind === "opening" ? "Opening" : "Book";
-    bits.push(`${who} over 2.5 goals ${pctLabel(match.book_p_over_25)}`);
+    pieces.push({ text: `${who} over 2.5 goals ${pctLabel(match.book_p_over_25)}`, market: null });
   }
-  return `${bits.join(". ")}.`;
+  return pieces;
+}
+
+export function secondaryMarketsLine(match: MatchPrediction): string {
+  return `${secondaryMarketPieces(match)
+    .map((piece) => piece.text)
+    .join(". ")}.`;
 }
 
 export function formatKickoff(iso: string): string {

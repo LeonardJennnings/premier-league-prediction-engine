@@ -9,10 +9,12 @@ import scorecardFile from "../data/ledger-scorecard.json";
 import {
   asPrediction,
   bothTeamsSummary,
+  derivativeMarks,
   exactScoreSummary,
   flattenMatches,
   formatNat,
   gradeMatch,
+  matchdaysNewestFirst,
   overUnderSummary,
   pairedOverUnderText,
   publishBookGaps,
@@ -27,6 +29,7 @@ import { cellsForMatch } from "../lib/score-table";
 
 const settled = settledFile as LedgerFile;
 const card = scorecardFile as ScorecardFile;
+const days = matchdaysNewestFirst(settled.matchdays);
 const matches = flattenMatches(settled.matchdays);
 const exact = exactScoreSummary(matches);
 const both = bothTeamsSummary(matches);
@@ -57,10 +60,12 @@ function callMark(call: string | null): "hit" | "miss" | "none" {
   return "none";
 }
 
-const played = matches.filter(
+const played = flattenMatches(days).filter(
   (match) => match.status === "settled" && match.home_goals != null && match.away_goals != null,
 );
 const resultCalls = played.map((match) => callMark(gradeMatch(match, cellsForMatch(match)).resultCall));
+const bothCalls = played.map((match) => callMark(derivativeMarks(match).bothTeams));
+const overCalls = played.map((match) => callMark(derivativeMarks(match).over25));
 
 function callCount(calls: readonly ("hit" | "miss" | "none")[]): string {
   const hits = calls.filter((mark) => mark === "hit").length;
@@ -85,6 +90,32 @@ function countSentence(counts: ScorecardFile["counts"]): string {
   description="Settled Premier League matchdays, predicted against actual."
   active="past"
 >
+  <section class="grade" aria-label="Both teams to score and over 2.5">
+    <div class="grade-row">
+      <span class="grade-label">Both teams to score</span>
+      <span class="nums">{callCount(bothCalls)}</span>
+      <span class="marks" data-market="btts" aria-hidden="true">
+        {played.map((match, index) => (
+          <i class:list={["mark", `is-${bothCalls[index]}`]} title={`${match.home_team} vs ${match.away_team}`} />
+        ))}
+      </span>
+    </div>
+    <div class="grade-row">
+      <span class="grade-label">Over 2.5 goals</span>
+      <span class="nums">{callCount(overCalls)}</span>
+      <span class="marks" data-market="over" aria-hidden="true">
+        {played.map((match, index) => (
+          <i class:list={["mark", `is-${overCalls[index]}`]} title={`${match.home_team} vs ${match.away_team}`} />
+        ))}
+      </span>
+    </div>
+    <p class="grade-key">
+      <i class="mark is-hit" aria-hidden="true"></i> Hit.
+      <i class="mark is-miss" aria-hidden="true"></i> Miss.
+      Newest match first.
+    </p>
+  </section>
+
   <section class="record" aria-label="Short record">
     <p class="range-lead">{rangeLeadText(range)}</p>
     <p class="gap-num nums">{formatNat(card.book_comparison.gap_model_minus_closing)}</p>
@@ -126,11 +157,12 @@ function countSentence(counts: ScorecardFile["counts"]): string {
       <i class="mark is-hit" aria-hidden="true"></i> Hit.
       <i class="mark is-miss" aria-hidden="true"></i> Miss.
       <i class="mark is-none" aria-hidden="true"></i> No score stored.
+      Newest match first.
     </p>
   </section>
 
   {
-    settled.matchdays.map((day) => (
+    days.map((day) => (
       <section class="slate" aria-labelledby={`md-${day.matchday}`}>
         <h2 class="section" id={`md-${day.matchday}`}>
           <a href={`/past/${day.matchday}`}>Matchday {day.matchday}</a>
@@ -191,7 +223,7 @@ function countSentence(counts: ScorecardFile["counts"]): string {
   }
   .grade-row {
     display: grid;
-    grid-template-columns: 14rem auto;
+    grid-template-columns: max-content auto;
     justify-content: start;
     align-items: baseline;
     gap: 4px 16px;
@@ -252,5 +284,10 @@ function countSentence(counts: ScorecardFile["counts"]): string {
   h2.section a {
     border-bottom: none;
     color: inherit;
+  }
+  @media (max-width: 560px) {
+    .grade-row {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
