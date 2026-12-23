@@ -1,23 +1,23 @@
 {
   "files": {
     "book_comparisons.jsonl": {
-      "lines": 88,
-      "sha256": "7e103d0ccc7f3f00b35d4810522350051ce15a22addb1acdb515d06c9bbd5923"
+      "lines": 91,
+      "sha256": "322ec06e7b4db4318ebb8cf7287653436ca57592db925ab79344c1ad0f78a141"
     },
     "book_lines.jsonl": {
       "lines": 83,
       "sha256": "d32d6127bf37f8d61edc3b3dc0c5dad52ced497a99955e23476f575f8ea0a4ee"
     },
     "predictions.jsonl": {
-      "lines": 96,
-      "sha256": "1b062974d40f03a1c11ea52305056ff65fb61ec23e109ad0428cab2803126c96"
+      "lines": 99,
+      "sha256": "5bbeeea0a9ce68a804b9570b73f6d7bd088adfa97533f5e484555a65c4e46006"
     },
     "settlements.jsonl": {
       "lines": 86,
       "sha256": "9578f7361a3495187356c3892b06d180053800a602b44707d38744b3b02f3b0c"
     }
   },
-  "generated_at": "2026-12-22T13:29:13Z",
+  "generated_at": "2026-12-23T13:05:36Z",
   "model_versions": [
     "dc-20261108-a7b8d765",
     "dc-20261123-e6a133cc-grid",
@@ -30,6 +30,7 @@
     "dc-20261206-b1cde96b-grid+market",
     "dc-20261214-91bf03cc-grid",
     "dc-20261214-91bf03cc-grid+market",
-    "dc-20261214-9fc07d8d-grid"
+    "dc-20261214-9fc07d8d-grid",
+    "dc-20261221-bec68feb-grid"
   ]
 }
