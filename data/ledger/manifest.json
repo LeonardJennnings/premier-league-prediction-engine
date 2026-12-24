@@ -1,23 +1,23 @@
 {
   "files": {
     "book_comparisons.jsonl": {
-      "lines": 91,
-      "sha256": "322ec06e7b4db4318ebb8cf7287653436ca57592db925ab79344c1ad0f78a141"
+      "lines": 98,
+      "sha256": "bcbe09d3964bf0c04097395e14f5623564d2b1d0205e707126aad95b352e1752"
     },
     "book_lines.jsonl": {
       "lines": 83,
       "sha256": "d32d6127bf37f8d61edc3b3dc0c5dad52ced497a99955e23476f575f8ea0a4ee"
     },
     "predictions.jsonl": {
-      "lines": 99,
-      "sha256": "5bbeeea0a9ce68a804b9570b73f6d7bd088adfa97533f5e484555a65c4e46006"
+      "lines": 106,
+      "sha256": "5a32d7651e9e59f84824445264442456bc0461782a90d6e68fb3c803fd0594b2"
     },
     "settlements.jsonl": {
       "lines": 86,
       "sha256": "9578f7361a3495187356c3892b06d180053800a602b44707d38744b3b02f3b0c"
     }
   },
-  "generated_at": "2026-12-23T13:05:36Z",
+  "generated_at": "2026-12-24T13:13:57Z",
   "model_versions": [
     "dc-20261108-a7b8d765",
     "dc-20261123-e6a133cc-grid",
