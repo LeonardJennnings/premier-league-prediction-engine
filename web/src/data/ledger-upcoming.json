@@ -24,6 +24,22 @@
           "league_average_teams": [],
           "match_id": 560702,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.1844181428320768,
+            "lambda_home": 1.4912843398126536,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.12162495290956382
+            },
+            "p_away": 0.3012889197682602,
+            "p_draw": 0.255980290390191,
+            "p_home": 0.4426998872689122,
+            "p_over_25": 0.5004048653899851,
+            "p_under_25": 0.4995951346100147
+          },
           "model_version": "dc-20261214-91bf03cc-grid",
           "most_likely_score": {
             "away": 1,
@@ -98,6 +114,22 @@
           "league_average_teams": [],
           "match_id": 560705,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 0.963954841348004,
+            "lambda_home": 1.5025628956153891,
+            "most_likely_score": {
+              "away": 0,
+              "home": 1,
+              "probability": 0.12753741712755406
+            },
+            "p_away": 0.24242536244880897,
+            "p_draw": 0.2601889241832872,
+            "p_home": 0.497356777035412,
+            "p_over_25": 0.4475698589065474,
+            "p_under_25": 0.5524301410934522
+          },
           "model_version": "dc-20261214-91bf03cc-grid",
           "most_likely_score": {
             "away": 1,
@@ -172,6 +204,22 @@
           "league_average_teams": [],
           "match_id": 560708,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.5861994613152153,
+            "lambda_home": 1.1141120035726262,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.11872885589168439
+            },
+            "p_away": 0.482791830821669,
+            "p_draw": 0.2498898427217344,
+            "p_home": 0.26727314980516836,
+            "p_over_25": 0.5064518035597996,
+            "p_under_25": 0.4935481964402004
+          },
           "model_version": "dc-20261214-91bf03cc-grid",
           "most_likely_score": {
             "away": 1,
@@ -246,6 +294,22 @@
           "league_average_teams": [],
           "match_id": 560709,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.2972720312974553,
+            "lambda_home": 1.5024644056039547,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.11855644322547308
+            },
+            "p_away": 0.32788050987555467,
+            "p_draw": 0.2513129116172902,
+            "p_home": 0.4207695042348352,
+            "p_over_25": 0.5304834871968489,
+            "p_under_25": 0.469516512803151
+          },
           "model_version": "dc-20261214-91bf03cc-grid",
           "most_likely_score": {
             "away": 1,
@@ -320,6 +384,22 @@
           "league_average_teams": [],
           "match_id": 560711,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.970735532853332,
+            "lambda_home": 1.0800582025867458,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.10072392057918518
+            },
+            "p_away": 0.5802839696922985,
+            "p_draw": 0.21615793189263632,
+            "p_home": 0.20334262319866978,
+            "p_over_25": 0.5880929778633589,
+            "p_under_25": 0.41190702213664077
+          },
           "model_version": "dc-20261214-91bf03cc-grid",
           "most_likely_score": {
             "away": 1,
@@ -394,6 +474,22 @@
           "league_average_teams": [],
           "match_id": 560710,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.9318050874042396,
+            "lambda_home": 1.0623872828703897,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.10277439873372349
+            },
+            "p_away": 0.5759994192881303,
+            "p_draw": 0.21928435499344126,
+            "p_home": 0.20452985703583712,
+            "p_over_25": 0.5755075083928337,
+            "p_under_25": 0.42449249160716623
+          },
           "model_version": "dc-20261214-91bf03cc-grid",
           "most_likely_score": {
             "away": 1,
@@ -468,6 +564,22 @@
           "league_average_teams": [],
           "match_id": 560707,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.807759533549457,
+            "lambda_home": 1.3156535213558584,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.1046649182455111
+            },
+            "p_away": 0.4901730779079625,
+            "p_draw": 0.23004452392435423,
+            "p_home": 0.2796590665087388,
+            "p_over_25": 0.6038837863054475,
+            "p_under_25": 0.39611621369455274
+          },
           "model_version": "dc-20261214-91bf03cc-grid",
           "most_likely_score": {
             "away": 1,
@@ -542,6 +654,22 @@
           "league_average_teams": [],
           "match_id": 560706,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 2.0309316516433267,
+            "lambda_home": 1.1782622923716835,
+            "most_likely_score": {
+              "away": 2,
+              "home": 1,
+              "probability": 0.09814481900683486
+            },
+            "p_away": 0.5704199329697567,
+            "p_draw": 0.21276765351121657,
+            "p_home": 0.21654292321641197,
+            "p_over_25": 0.6220117486688983,
+            "p_under_25": 0.3779882513311014
+          },
           "model_version": "dc-20261214-9fc07d8d-grid",
           "most_likely_score": {
             "away": 1,
@@ -616,6 +744,22 @@
           "league_average_teams": [],
           "match_id": 560703,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.2794228210514336,
+            "lambda_home": 1.709283620926618,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.11011576701551075
+            },
+            "p_away": 0.28723786208248664,
+            "p_draw": 0.23748533909200814,
+            "p_home": 0.4751940806621152,
+            "p_over_25": 0.5742749331977338,
+            "p_under_25": 0.42572506680226607
+          },
           "model_version": "dc-20261214-9fc07d8d-grid",
           "most_likely_score": {
             "away": 1,
@@ -690,6 +834,22 @@
           "league_average_teams": [],
           "match_id": 560704,
           "matchday": 17,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 2.0860756424255187,
+            "lambda_home": 0.9690227313117334,
+            "most_likely_score": {
+              "away": 2,
+              "home": 0,
+              "probability": 0.10252215898415876
+            },
+            "p_away": 0.630594887175554,
+            "p_draw": 0.2027936733295826,
+            "p_home": 0.16628894799660304,
+            "p_over_25": 0.589040233663507,
+            "p_under_25": 0.41095976633649267
+          },
           "model_version": "dc-20261214-9fc07d8d-grid",
           "most_likely_score": {
             "away": 1,
@@ -1394,6 +1554,76 @@
             "4.5": {
               "over": 0.2307771966191752,
               "under": 0.7692228033808249
+            }
+          },
+          "uses_league_average": false
+        }
+      ]
+    },
+    {
+      "matchday": 19,
+      "matches": [
+        {
+          "away_goals": null,
+          "away_team": "Everton",
+          "book": null,
+          "home_goals": null,
+          "home_team": "Leeds",
+          "kickoff_utc": "2027-01-01T20:00:00Z",
+          "lambda_away": 1.0060550551550933,
+          "lambda_home": 1.4827768770505496,
+          "league_average_teams": [],
+          "match_id": 560724,
+          "matchday": 19,
+          "model_version": "dc-20261221-bec68feb-grid",
+          "most_likely_score": {
+            "away": 1,
+            "home": 1,
+            "probability": 0.1361870182217491
+          },
+          "next_scores": [
+            {
+              "away": 0,
+              "home": 1,
+              "probability": 0.11071956987194372
+            },
+            {
+              "away": 0,
+              "home": 0,
+              "probability": 0.09536796168999143
+            }
+          ],
+          "p_away": 0.2442170677673766,
+          "p_btts_no": 0.49728757332127815,
+          "p_btts_yes": 0.5026858626718468,
+          "p_draw": 0.2861467948019643,
+          "p_home": 0.46960957342378384,
+          "p_over_25": 0.4533189176122041,
+          "p_under_25": 0.546681082387796,
+          "provider_updated_at": null,
+          "result": null,
+          "score_omitted_reason": null,
+          "status": "scheduled",
+          "totals": {
+            "0.5": {
+              "over": 0.9046320383100085,
+              "under": 0.09536796168999143
+            },
+            "1.5": {
+              "over": 0.7227640837274941,
+              "under": 0.2772359162725057
+            },
+            "2.5": {
+              "over": 0.4533189176122041,
+              "under": 0.546681082387796
+            },
+            "3.5": {
+              "over": 0.2400392350234054,
+              "under": 0.7599607649765946
+            },
+            "4.5": {
+              "over": 0.10733491389398404,
+              "under": 0.892665086106016
             }
           },
           "uses_league_average": false
