@@ -6,7 +6,16 @@
         {
           "away_goals": null,
           "away_team": "Everton",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.20015885623510724,
+            "p_draw": 0.27164416203335984,
+            "p_home": 0.5281969817315331,
+            "p_over_25": 0.47368421052631576,
+            "p_under_25": 0.5263157894736842,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Leeds",
           "kickoff_utc": "2027-01-01T20:00:00Z",
@@ -15,6 +24,22 @@
           "league_average_teams": [],
           "match_id": 560724,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 0.9393122640701164,
+            "lambda_home": 1.5855422529037737,
+            "most_likely_score": {
+              "away": 0,
+              "home": 1,
+              "probability": 0.12695430597269397
+            },
+            "p_away": 0.22349674958991325,
+            "p_draw": 0.25179366681529775,
+            "p_home": 0.5246665523998364,
+            "p_over_25": 0.46254642778226635,
+            "p_under_25": 0.5374535722177334
+          },
           "model_version": "dc-20261221-bec68feb-grid",
           "most_likely_score": {
             "away": 1,
@@ -71,7 +96,16 @@
         {
           "away_goals": null,
           "away_team": "Man United",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.24353727916957785,
+            "p_draw": 0.23744884719033837,
+            "p_home": 0.5190138736400838,
+            "p_over_25": 0.6203473945409429,
+            "p_under_25": 0.3796526054590571,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Brighton",
           "kickoff_utc": "2027-01-02T12:30:00Z",
@@ -80,6 +114,22 @@
           "league_average_teams": [],
           "match_id": 560730,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.2354948518309277,
+            "lambda_home": 1.8929464813869936,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.10240342151791909
+            },
+            "p_away": 0.24834684772019858,
+            "p_draw": 0.22412285095280157,
+            "p_home": 0.5273651302428037,
+            "p_over_25": 0.6049621718652901,
+            "p_under_25": 0.3950378281347099
+          },
           "model_version": "dc-20261221-bec68feb-grid",
           "most_likely_score": {
             "away": 1,
@@ -136,7 +186,16 @@
         {
           "away_goals": null,
           "away_team": "Crystal Palace",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.17320838460970087,
+            "p_draw": 0.2200106501970796,
+            "p_home": 0.6067809651932196,
+            "p_over_25": 0.6025316455696202,
+            "p_under_25": 0.39746835443037976,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Brentford",
           "kickoff_utc": "2027-01-02T15:00:00Z",
@@ -145,6 +204,22 @@
           "league_average_teams": [],
           "match_id": 560723,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.0573690708388743,
+            "lambda_home": 2.0357316346287577,
+            "most_likely_score": {
+              "away": 1,
+              "home": 2,
+              "probability": 0.09938505665914278
+            },
+            "p_away": 0.19037114490179144,
+            "p_draw": 0.20995708240140662,
+            "p_home": 0.5994001643461021,
+            "p_over_25": 0.597341594529712,
+            "p_under_25": 0.402658405470288
+          },
           "model_version": "dc-20261221-bec68feb-grid",
           "most_likely_score": {
             "away": 1,
@@ -201,7 +276,16 @@
         {
           "away_goals": null,
           "away_team": "Ipswich",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.06371247702675106,
+            "p_draw": 0.11946089442515825,
+            "p_home": 0.8168266285480907,
+            "p_over_25": 0.6563245823389022,
+            "p_under_25": 0.3436754176610979,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Arsenal",
           "kickoff_utc": "2027-01-02T15:00:00Z",
@@ -210,6 +294,22 @@
           "league_average_teams": [],
           "match_id": 560725,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 0.6493957176933465,
+            "lambda_home": 2.7110786403229623,
+            "most_likely_score": {
+              "away": 0,
+              "home": 2,
+              "probability": 0.12759062498769097
+            },
+            "p_away": 0.064662733892245,
+            "p_draw": 0.1286315574543289,
+            "p_home": 0.8047393263810796,
+            "p_over_25": 0.6525736814597229,
+            "p_under_25": 0.3474263185402774
+          },
           "model_version": "dc-20261221-bec68feb-grid",
           "most_likely_score": {
             "away": 0,
@@ -266,7 +366,16 @@
         {
           "away_goals": null,
           "away_team": "Hull",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.23741007194244607,
+            "p_draw": 0.2877697841726619,
+            "p_home": 0.47482014388489213,
+            "p_over_25": 0.43152454780361754,
+            "p_under_25": 0.5684754521963824,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Sunderland",
           "kickoff_utc": "2027-01-02T15:00:00Z",
@@ -275,6 +384,22 @@
           "league_average_teams": [],
           "match_id": 560726,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 0.9644029880867866,
+            "lambda_home": 1.4414799599973898,
+            "most_likely_score": {
+              "away": 0,
+              "home": 1,
+              "probability": 0.13000106811754153
+            },
+            "p_away": 0.2523283546497425,
+            "p_draw": 0.26648068764804145,
+            "p_home": 0.4811697006364895,
+            "p_over_25": 0.43182752134415664,
+            "p_under_25": 0.5681724786558432
+          },
           "model_version": "dc-20261221-bec68feb-grid",
           "most_likely_score": {
             "away": 1,
@@ -331,7 +456,16 @@
         {
           "away_goals": null,
           "away_team": "Coventry",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.07987220447284343,
+            "p_draw": 0.15335463258785942,
+            "p_home": 0.7667731629392971,
+            "p_over_25": 0.7017543859649122,
+            "p_under_25": 0.2982456140350877,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Liverpool",
           "kickoff_utc": "2027-01-02T15:00:00Z",
@@ -340,6 +474,22 @@
           "league_average_teams": [],
           "match_id": 560727,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 0.868056867873858,
+            "lambda_home": 2.7006021966403457,
+            "most_likely_score": {
+              "away": 0,
+              "home": 2,
+              "probability": 0.10281164263129547
+            },
+            "p_away": 0.0952115412751094,
+            "p_draw": 0.1447387805664031,
+            "p_home": 0.7581328605789451,
+            "p_over_25": 0.6916653149351563,
+            "p_under_25": 0.3083346850648434
+          },
           "model_version": "dc-20261221-bec68feb-grid",
           "most_likely_score": {
             "away": 0,
@@ -396,7 +546,16 @@
         {
           "away_goals": null,
           "away_team": "Fulham",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.23098298020145888,
+            "p_draw": 0.2705800625217089,
+            "p_home": 0.49843695727683224,
+            "p_over_25": 0.47368421052631576,
+            "p_under_25": 0.5263157894736842,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Nott'm Forest",
           "kickoff_utc": "2027-01-02T15:00:00Z",
@@ -405,6 +564,22 @@
           "league_average_teams": [],
           "match_id": 560729,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.0166769788940069,
+            "lambda_home": 1.5292338577388398,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.12189387033329237
+            },
+            "p_away": 0.2518193931853158,
+            "p_draw": 0.25670518380087654,
+            "p_home": 0.4914419826746169,
+            "p_over_25": 0.4679085247341865,
+            "p_under_25": 0.5320914752658137
+          },
           "model_version": "dc-20261221-bec68feb-grid",
           "most_likely_score": {
             "away": 1,
@@ -461,7 +636,16 @@
         {
           "away_goals": null,
           "away_team": "Aston Villa",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.32544956997654423,
+            "p_draw": 0.2550820953870211,
+            "p_home": 0.41946833463643474,
+            "p_over_25": 0.586734693877551,
+            "p_under_25": 0.413265306122449,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Bournemouth",
           "kickoff_utc": "2027-01-02T17:30:00Z",
@@ -470,6 +654,22 @@
           "league_average_teams": [],
           "match_id": 560722,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.40530116138509,
+            "lambda_home": 1.5987660619990727,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.11140495497275311
+            },
+            "p_away": 0.3367307545041231,
+            "p_draw": 0.24158927170966998,
+            "p_home": 0.4216180900206847,
+            "p_over_25": 0.5777205289792968,
+            "p_under_25": 0.42227947102070323
+          },
           "model_version": "dc-20261221-bec68feb-grid",
           "most_likely_score": {
             "away": 1,
@@ -526,7 +726,16 @@
         {
           "away_goals": null,
           "away_team": "Newcastle",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.22601984564498345,
+            "p_draw": 0.23153252480705624,
+            "p_home": 0.5424476295479603,
+            "p_over_25": 0.6025316455696202,
+            "p_under_25": 0.39746835443037976,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Chelsea",
           "kickoff_utc": "2027-01-03T14:00:00Z",
@@ -535,6 +744,22 @@
           "league_average_teams": [],
           "match_id": 560728,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.2420980922058908,
+            "lambda_home": 1.872696626187831,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.10324883602573329
+            },
+            "p_away": 0.2528384324296306,
+            "p_draw": 0.22567540202608685,
+            "p_home": 0.5213328020780533,
+            "p_over_25": 0.6020309228236693,
+            "p_under_25": 0.39796907717633084
+          },
           "model_version": "dc-20261221-188849de-grid",
           "most_likely_score": {
             "away": 1,
@@ -591,7 +816,16 @@
         {
           "away_goals": null,
           "away_team": "Tottenham",
-          "book": null,
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.19154228855721395,
+            "p_draw": 0.22802653399668327,
+            "p_home": 0.5804311774461028,
+            "p_over_25": 0.6025316455696202,
+            "p_under_25": 0.39746835443037976,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
           "home_goals": null,
           "home_team": "Man City",
           "kickoff_utc": "2027-01-03T16:30:00Z",
@@ -600,6 +834,22 @@
           "league_average_teams": [],
           "match_id": 560731,
           "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.0758319358705362,
+            "lambda_home": 1.941858135475888,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.10218703189269099
+            },
+            "p_away": 0.20616422994957914,
+            "p_draw": 0.2186205417129943,
+            "p_home": 0.5750215460539153,
+            "p_over_25": 0.5807615265482583,
+            "p_under_25": 0.4192384734517418
+          },
           "model_version": "dc-20261221-188849de-grid",
           "most_likely_score": {
             "away": 1,
@@ -1239,6 +1489,71 @@
             "4.5": {
               "over": 0.13617754877919575,
               "under": 0.8638224512208044
+            }
+          },
+          "uses_league_average": false
+        },
+        {
+          "away_goals": null,
+          "away_team": "Newcastle",
+          "book": null,
+          "home_goals": null,
+          "home_team": "Man United",
+          "kickoff_utc": "2027-01-07T20:00:00Z",
+          "lambda_away": 1.4730621864232745,
+          "lambda_home": 1.586140943681668,
+          "league_average_teams": [],
+          "match_id": 560734,
+          "matchday": 20,
+          "model_version": "dc-20261230-51bf229a-grid",
+          "most_likely_score": {
+            "away": 1,
+            "home": 1,
+            "probability": 0.12365000766326417
+          },
+          "next_scores": [
+            {
+              "away": 1,
+              "home": 2,
+              "probability": 0.08695200465076586
+            },
+            {
+              "away": 2,
+              "home": 1,
+              "probability": 0.08075304442204105
+            }
+          ],
+          "p_away": 0.34137496293577524,
+          "p_btts_no": 0.37298651715941133,
+          "p_btts_yes": 0.6269468758131633,
+          "p_draw": 0.26792465751903266,
+          "p_home": 0.39063377251776626,
+          "p_over_25": 0.5899421938518267,
+          "p_under_25": 0.41005780614817366,
+          "provider_updated_at": null,
+          "result": null,
+          "score_omitted_reason": null,
+          "status": "scheduled",
+          "totals": {
+            "0.5": {
+              "over": 0.9390646138389805,
+              "under": 0.06093538616101967
+            },
+            "1.5": {
+              "over": 0.8235319074112303,
+              "under": 0.17646809258876991
+            },
+            "2.5": {
+              "over": 0.5899421938518267,
+              "under": 0.41005780614817366
+            },
+            "3.5": {
+              "over": 0.36602953033652585,
+              "under": 0.633970469663474
+            },
+            "4.5": {
+              "over": 0.1947809500624907,
+              "under": 0.8052190499375091
             }
           },
           "uses_league_average": false
