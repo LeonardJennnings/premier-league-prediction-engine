@@ -6242,6 +6242,191 @@
           "uses_league_average": false
         }
       ]
+    },
+    {
+      "matchday": 19,
+      "matches": [
+        {
+          "away_goals": 1,
+          "away_team": "Everton",
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.20015885623510724,
+            "p_draw": 0.27164416203335984,
+            "p_home": 0.5281969817315331,
+            "p_over_25": 0.47368421052631576,
+            "p_under_25": 0.5263157894736842,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
+          "home_goals": 3,
+          "home_team": "Leeds",
+          "kickoff_utc": "2027-01-01T20:00:00Z",
+          "lambda_away": 1.0060550551550933,
+          "lambda_home": 1.4827768770505496,
+          "league_average_teams": [],
+          "match_id": 560724,
+          "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 0.9393122640701164,
+            "lambda_home": 1.5855422529037737,
+            "most_likely_score": {
+              "away": 0,
+              "home": 1,
+              "probability": 0.12695430597269397
+            },
+            "p_away": 0.22349674958991325,
+            "p_draw": 0.25179366681529775,
+            "p_home": 0.5246665523998364,
+            "p_over_25": 0.46254642778226635,
+            "p_under_25": 0.5374535722177334
+          },
+          "model_version": "dc-20261221-bec68feb-grid",
+          "most_likely_score": {
+            "away": 1,
+            "home": 1,
+            "probability": 0.1361870182217491
+          },
+          "next_scores": [
+            {
+              "away": 0,
+              "home": 1,
+              "probability": 0.11071956987194372
+            },
+            {
+              "away": 0,
+              "home": 0,
+              "probability": 0.09536796168999143
+            }
+          ],
+          "p_away": 0.2442170677673766,
+          "p_btts_no": 0.49728757332127815,
+          "p_btts_yes": 0.5026858626718468,
+          "p_draw": 0.2861467948019643,
+          "p_home": 0.46960957342378384,
+          "p_over_25": 0.4533189176122041,
+          "p_under_25": 0.546681082387796,
+          "provider_updated_at": "2027-01-02T00:20:29Z",
+          "result": "H",
+          "score_omitted_reason": null,
+          "status": "settled",
+          "totals": {
+            "0.5": {
+              "over": 0.9046320383100085,
+              "under": 0.09536796168999143
+            },
+            "1.5": {
+              "over": 0.7227640837274941,
+              "under": 0.2772359162725057
+            },
+            "2.5": {
+              "over": 0.4533189176122041,
+              "under": 0.546681082387796
+            },
+            "3.5": {
+              "over": 0.2400392350234054,
+              "under": 0.7599607649765946
+            },
+            "4.5": {
+              "over": 0.10733491389398404,
+              "under": 0.892665086106016
+            }
+          },
+          "uses_league_average": false
+        },
+        {
+          "away_goals": null,
+          "away_team": "Man United",
+          "book": {
+            "captured_at": "2027-01-01T14:29:39Z",
+            "kind": "opening",
+            "p_away": 0.24353727916957785,
+            "p_draw": 0.23744884719033837,
+            "p_home": 0.5190138736400838,
+            "p_over_25": 0.6203473945409429,
+            "p_under_25": 0.3796526054590571,
+            "source": "football-data.co.uk fixtures.csv (B365)"
+          },
+          "home_goals": null,
+          "home_team": "Brighton",
+          "kickoff_utc": "2027-01-02T12:30:00Z",
+          "lambda_away": 1.1223728997762004,
+          "lambda_home": 1.881205345446623,
+          "league_average_teams": [],
+          "match_id": 560730,
+          "matchday": 19,
+          "model_plus_market": {
+            "blend_weight": 0.25,
+            "label": "model plus market",
+            "lambda_away": 1.2354948518309277,
+            "lambda_home": 1.8929464813869936,
+            "most_likely_score": {
+              "away": 1,
+              "home": 1,
+              "probability": 0.10240342151791909
+            },
+            "p_away": 0.24834684772019858,
+            "p_draw": 0.22412285095280157,
+            "p_home": 0.5273651302428037,
+            "p_over_25": 0.6049621718652901,
+            "p_under_25": 0.3950378281347099
+          },
+          "model_version": "dc-20261221-bec68feb-grid",
+          "most_likely_score": {
+            "away": 1,
+            "home": 1,
+            "probability": 0.11520200864396019
+          },
+          "next_scores": [
+            {
+              "away": 1,
+              "home": 2,
+              "probability": 0.09852402065955945
+            },
+            {
+              "away": 0,
+              "home": 2,
+              "probability": 0.08778189555289959
+            }
+          ],
+          "p_away": 0.21419726209107354,
+          "p_btts_no": 0.41779726470648965,
+          "p_btts_yes": 0.5820479273730028,
+          "p_draw": 0.2453943140983924,
+          "p_home": 0.5402536158900267,
+          "p_over_25": 0.5776111171123366,
+          "p_under_25": 0.4223888828876633,
+          "provider_updated_at": null,
+          "result": null,
+          "score_omitted_reason": null,
+          "status": "pending",
+          "totals": {
+            "0.5": {
+              "over": 0.9399343861712925,
+              "under": 0.06006561382870707
+            },
+            "1.5": {
+              "over": 0.8118419179091636,
+              "under": 0.18815808209083604
+            },
+            "2.5": {
+              "over": 0.5776111171123366,
+              "under": 0.4223888828876633
+            },
+            "3.5": {
+              "over": 0.35356978717581267,
+              "under": 0.6464302128241876
+            },
+            "4.5": {
+              "over": 0.18533837101877915,
+              "under": 0.814661628981221
+            }
+          },
+          "uses_league_average": false
+        }
+      ]
     }
   ],
   "note": "Finished, postponed, cancelled, and matches waiting for a score. Grouped by matchday."
